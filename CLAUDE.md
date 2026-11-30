@@ -1,0 +1,32 @@
+# Studio Kanji (projet `ipadkanji`)
+
+PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.22**.
+Hébergement : Cloudflare Pages (dossier `public/`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
+Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
+
+## Arborescence
+- `public/index.html` : TOUT le client (≈5 Mo : CSS, JS, données `DATA` de 2211 kanji avec tracés SVG, police et images en base64). Cinq-six lignes énormes contiennent les données : ne jamais ouvrir le fichier en entier, utiliser `grep -n` et `sed -n 'A,Bp'`. Le code est dans des blocs `/* ---------- titre ---------- */` (≈49), repérables avec `grep -n "^/\* ----------" public/index.html`.
+- `public/sw.js` : service worker. **Changer le nom du cache `studio-kanji-vX.Y` à chaque livraison**, sinon l'iPad garde l'ancienne version.
+- `public/manifest.webmanifest`, `public/icon*.png`.
+- `api/worker.js` : Worker (routes : /register, /login, /data (synchro), /delete, /profile, /friends…). Inchangé = pas à redéployer ; modifié = coller le contenu dans Cloudflare (Edit code > Deploy).
+- `LISEZMOI.txt` : instructions de déploiement pour l'utilisateur.
+
+## Principes de l'app (dans index.html)
+- État : `store` (+ `save()`, `bump()` pour objectif du jour/série). Compte : `acct`, `accSave()`, `apiCall(path,method,body,auth)`, `cloudSync()` (fusion par horodatages `t`).
+- Routeur par hash dans `route()` : `#accueil`, `#grammaire`, `#trous`, `#composer`, `#lecon`, `#amis`, `#compte`… `setBar(barMain('x'))` pour la barre du haut.
+- `focusify(exit)` : enveloppe les écrans d'exercice pour passer en plein écran (`.rev.fit`) avec bouton X.
+- Données kanji : `DATA.kanji[]` (`c`, `l` niveau, `ex` exemples `[mot, lecture, français]`, `cp` composants, tracés). Alias `K`, `KL`.
+- Grammaire : `GRAM` (leçons), `GEX` (exercices), `gmQ/gmTiles/gmCheck/gmEnd/gmExplain` (blocs façon Duolingo, panneau `fbShow`, animation `gmFlip`).
+- Leçon de 5 min : `lsMakeSteps()` génère 12 étapes (types `kr`, `img`, `mp` paires emoji, `bd`, `pt`, `fm`, `rd`), rendu dans `lsDraw()`, clics via `data-ls`.
+- Amis : `amisPage()`, `friendsPush()`, `mySum()`, clics via `data-fr` ; lien d'invitation `#ami=CODE`.
+- Thèmes clair/sombre via variables CSS (`--green-soft`, `--red-soft`, `--surface`, `--line`, `--accent`…). Respecter `prefers-reduced-motion`.
+- iPad : pas de zoom (viewport verrouillé), pas de sélection de texte, priorité au stylet (zones de dessin), pas de débordement horizontal (`min-width:0` sur les grilles).
+
+## Vérifications avant livraison
+1. Syntaxe : extraire le plus gros `<script>` de `index.html` dans un fichier et lancer `node --check`.
+2. Tester avec Playwright/Chromium (iPad 1180×820 et iPhone 390×780). Au premier lancement une fenêtre d'accueil `.wl` bloque les clics : la retirer dans les tests (`document.querySelectorAll('.wl').forEach(e=>e.remove())`).
+3. Worker : tester avec un KV simulé (Map) ; les appels réseau du client peuvent être interceptés avec `page.route(API+'/**')`.
+4. Incrémenter le cache dans `sw.js`, rezipper tout le dossier, rappeler à l'utilisateur d'envoyer TOUT `public/` (et le Worker si `api/worker.js` a changé).
+
+## Contexte
+Application personnelle, développée avec Claude ; l'utilisateur parle français, les messages et textes de l'app sont en français. Le réseau (pip/npm) peut être coupé dans l'environnement de travail.

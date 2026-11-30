@@ -1,0 +1,31 @@
+IPAD NO KANJI - projet complet
+
+1) SITE (projet "ipadkanji", deja existant)
+   Nouveau deploiement : envoyer public/index.html.
+
+2) COMPTES ET SYNCHRONISATION (a faire une seule fois, depuis le tableau de bord Cloudflare)
+   a. Stockage et bases de donnees > KV > Creer un espace de noms, nom : ipadkanji-kv
+   b. Workers et Pages > Creer > Worker > nom : ipadkanji-api > Deployer
+   c. Modifier le code : tout remplacer par le contenu de api/worker.js > Deployer
+   d. Parametres du Worker > Liaisons > Ajouter > Espace de noms KV
+        nom de variable : KV      espace de noms : ipadkanji-kv   > Deployer
+   e. L'adresse du Worker doit etre : https://ipadkanji-api.konutzdev.workers.dev
+      (sinon, la saisir dans l'app : Compte > Adresse du serveur)
+
+3) Sur chaque appareil : ouvrir le site > Compte > creer le compte (1er appareil),
+   puis se connecter avec la meme adresse (2e appareil).
+
+MISE A JOUR SECURITE (7 nov.) : le Worker "ipadkanji-api" a change.
+1) Cloudflare > Workers > ipadkanji-api > Edit code : remplace tout par api/worker.js > Deploy.
+2) Site : projet "ipadkanji" > New deployment > envoie public/index.html.
+
+MISE A JOUR v2.4 (10 nov.) : fonctionnement hors connexion.
+Le dossier public/ contient maintenant 6 fichiers : index.html, sw.js, manifest.webmanifest, icon180.png, icon192.png, icon512.png.
+-> Projet "ipadkanji" > New deployment > envoie TOUT le contenu du dossier public/ (pas seulement index.html).
+   Sans sw.js, l'app marche mais pas hors connexion.
+
+--- v2.22 : AMIS (le Worker change !) ---
+1. Cloudflare > Workers & Pages > ipadkanji-api > Edit code : remplace tout le code par le contenu de api/worker.js, puis Deploy.
+   (La liaison KV "KV" reste la même, rien d'autre à configurer.)
+2. Envoie ensuite tout le dossier public/ sur Cloudflare Pages comme d'habitude.
+Si tu fais l'étape 2 sans l'étape 1, l'écran Amis affichera "Le serveur doit être mis à jour".
