@@ -1564,25 +1564,43 @@ function resample(pts,N){
   }
   return {pts:out,L};
 }
+/* tolérance réglable dans les options : 0 souple (par défaut), 1 normale, 2 exigeante */
+const tolK=()=>[1.35,1,.8][(store.set&&store.set.tol)||0]||1.35;
+/* distance moyenne de chaque point d'une ligne à la ligne de l'autre (indépendante de la vitesse et des crochets) */
+function chamfer(a,b){
+  const seg=(p,q,r)=>{ const dx=r.x-q.x, dy=r.y-q.y, l=dx*dx+dy*dy; let t=l?((p.x-q.x)*dx+(p.y-q.y)*dy)/l:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(p.x-q.x-t*dx,p.y-q.y-t*dy); };
+  const one=(A,B)=>{ let s=0; for(const p of A){ let m=1e9; for(let i=1;i<B.length;i++) m=Math.min(m,seg(p,B[i-1],B[i])); s+=m; } return s/A.length; };
+  return Math.max(one(a,b),one(b,a));
+}
 function score(u,ref){
-  const n=u.pts.length; let sum=0;
+  const k=tolK(), n=u.pts.length; let sum=0;
+  if(ref.L>=14){ /* le sens compte : le début du tracé doit être plus près du début du modèle que de sa fin */
+    const r0=ref.pts[0], r1=ref.pts[ref.pts.length-1], u0=u.pts[0], u1=u.pts[n-1];
+    if(Math.hypot(u0.x-r0.x,u0.y-r0.y)+Math.hypot(u1.x-r1.x,u1.y-r1.y)>=Math.hypot(u0.x-r1.x,u0.y-r1.y)+Math.hypot(u1.x-r0.x,u1.y-r0.y)) return {ok:false,s:1e9};
+  }
   for(let i=0;i<n;i++) sum+=Math.hypot(u.pts[i].x-ref.pts[i].x,u.pts[i].y-ref.pts[i].y);
   const md=sum/n, d0=Math.hypot(u.pts[0].x-ref.pts[0].x,u.pts[0].y-ref.pts[0].y), d1=Math.hypot(u.pts[n-1].x-ref.pts[n-1].x,u.pts[n-1].y-ref.pts[n-1].y);
-  const short=ref.L<14, et=short?26:ENDTOL, ratio=u.L/(ref.L||1);
-  const rOk=short||(ratio>.35&&ratio<3);
-  let ok=md<=TOL&&d0<=et&&d1<=et&&rOk;
+  const short=ref.L<14, et=(short?26:ENDTOL)*k, ratio=u.L/(ref.L||1);
+  const rOk=short||(ratio>.35/k&&ratio<3*k);
+  let ok=md<=TOL*k&&d0<=et&&d1<=et&&rOk;
   if(!ok&&rOk){ /* même forme et même sens, même si le trait est un peu décalé */
     const cen=a=>({x:a.reduce((s,q)=>s+q.x,0)/n,y:a.reduce((s,q)=>s+q.y,0)/n});
     const cu=cen(u.pts), cr=cen(ref.pts); let s2=0;
     for(let i=0;i<n;i++) s2+=Math.hypot((u.pts[i].x-cu.x)-(ref.pts[i].x-cr.x),(u.pts[i].y-cu.y)-(ref.pts[i].y-cr.y));
-    ok=s2/n<=11&&Math.hypot(cu.x-cr.x,cu.y-cr.y)<=30;
+    ok=s2/n<=11*k&&Math.hypot(cu.x-cr.x,cu.y-cr.y)<=30*k;
+  }
+  if(!ok&&rOk&&!short){ /* bon tracé mais rythme irrégulier, crochet final oublié ou appuyé : on compare les lignes */
+    ok=chamfer(u.pts,ref.pts)<=10*k&&Math.min(d0,d1)<=et;
   }
   return {ok,s:md+.5*(d0+d1)};
 }
 function judge(pts){
   const u=resample(pts,16), rv={pts:[...u.pts].reverse(),L:u.L};
   const cur=score(u,P.refs[P.idx]);
-  if(cur.ok) return {kind:'ok'};
+  if(cur.ok){ /* tolérance plus large : si un autre trait correspond beaucoup mieux, c'est sans doute une erreur d'ordre */
+    for(let i=P.idx+1;i<P.refs.length;i++){ const o=score(u,P.refs[i]); if(o.ok&&o.s<cur.s*.45&&cur.s>18) return {kind:'order',i}; }
+    return {kind:'ok'};
+  }
   for(let i=P.idx+1;i<P.refs.length;i++){ const o=score(u,P.refs[i]); if(o.ok) return {kind:'order',i}; }
   if(score(rv,P.refs[P.idx]).ok) return {kind:'rev'};
   return {kind:'miss'};
@@ -5649,6 +5667,7 @@ function optionsPage(){
    <section class="card optrow" style="flex-wrap:wrap"><div><b>Japonais à côté du français</b><small>Affiche le mot japonais près des boutons et titres, pour une lecture familière</small></div><div class="seg" style="margin-left:auto"><button data-jp="0" class="${store.set.jp?'':'on'}">Non</button><button data-jp="1" class="${store.set.jp?'on':''}">Oui</button></div></section>
    <section class="card optrow" style="flex-wrap:wrap"><div><b>Sons et vibrations</b><small>Petits sons et vibrations sur les réponses et les félicitations</small></div><div class="seg" style="margin-left:auto"><button data-snd="0" class="${store.set.snd===false?'on':''}">Non</button><button data-snd="1" class="${store.set.snd===false?'':'on'}">Oui</button></div></section>
    <section class="card optrow" style="flex-wrap:wrap"><div><b>Taille du texte</b><small>Agrandit les pages de liste et d’accueil</small></div><div class="seg" style="margin-left:auto"><button data-tsz="0" class="${(store.set.tsz||0)===0?'on':''}">Normal</button><button data-tsz="1" class="${store.set.tsz===1?'on':''}">Grand</button><button data-tsz="2" class="${store.set.tsz===2?'on':''}">Très grand</button></div></section>
+   <section class="card optrow" style="flex-wrap:wrap"><div><b>Tolérance du tracé</b><small>Jusqu’où l’écriture peut s’écarter du modèle pour que le trait soit accepté</small></div><div class="seg" style="margin-left:auto"><button data-tol="0" class="${(store.set.tol||0)===0?'on':''}">Souple</button><button data-tol="1" class="${store.set.tol===1?'on':''}">Normale</button><button data-tol="2" class="${store.set.tol===2?'on':''}">Exigeante</button></div></section>
    <a class="card optrow" href="#niveau"><div><b>Test de niveau</b><small>8 questions pour savoir par où commencer</small></div><span class="chev">›</span></a>
    <section class="card optrow"><div><b>Objectif du jour</b><small>Actions à faire par jour</small></div><div class="goalset"><button class="btn sm icon" data-act="og-" aria-label="Réduire">−</button><b>${g}</b><button class="btn sm icon" data-act="og+" aria-label="Augmenter">+</button></div></section>
    <a class="card optrow" href="#progres"><div><b>Ma progression</b><small>Statistiques, série, maîtrise par niveau</small></div><span class="chev">›</span></a>
@@ -5657,6 +5676,7 @@ function optionsPage(){
    <a class="card optrow" href="#compte"><div><b>Compte et confidentialité</b><small>Synchronisation, suppression, crédits</small></div><span class="chev">›</span></a>
    <p class="muted" style="text-align:center;font-size:13px;line-height:1.5">Studio Kanji · version v${APP_VERSION}<br>Une fois ouverte, l’app fonctionne aussi sans connexion (hors compte et synchronisation).</p></div>`;
 }
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-tol]'); if(!t) return; store.set.tol=+t.dataset.tol||0; save(); document.querySelectorAll('[data-tol]').forEach(b=>b.classList.toggle('on',+b.dataset.tol===store.set.tol)); });
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]'); if(!t) return; const a=t.dataset.act;
   if(a==='og+'||a==='og-'){ store.set.dayGoal=Math.max(5,Math.min(50,store.set.dayGoal+(a==='og+'?5:-5))); save(); optionsPage(); }
@@ -5794,8 +5814,12 @@ function revKanaHtml(k){
 }
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-rk]'); if(!t) return; store.set.revKana=store.set.revKana===false; save(); drawRev(); });
 /* ---------- historique des mises à jour ---------- */
-const APP_VERSION='2.5';
+const APP_VERSION='2.6';
 const MAJ=[
+ {v:'2.6',d:'4 décembre 2026',t:'Écriture plus souple',n:[
+  'Écriture : les traits sont acceptés plus facilement (crochets, rythme irrégulier, trait un peu décalé)',
+  'Options : nouveau réglage « Tolérance du tracé » (Souple par défaut, Normale, Exigeante)'
+ ]},
  {v:'2.5',d:'10 novembre 2026',t:'Astuces, N4 et statistiques',n:[
   'Cartes : une petite astuce de mémorisation sous chaque kanji (le visuel de la carte ne change pas)',
   'Plus de 600 émojis en fond de carte',

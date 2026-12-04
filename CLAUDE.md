@@ -1,6 +1,6 @@
 # Studio Kanji (projet `ipadkanji`)
 
-PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.22**.
+PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.23** (affichée « v2.6 » dans l’app, `APP_VERSION`).
 Hébergement : Cloudflare Pages (dossier `public/`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
 Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
 
@@ -17,6 +17,7 @@ Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.wor
 - `focusify(exit)` : enveloppe les écrans d'exercice pour passer en plein écran (`.rev.fit`) avec bouton X.
 - Données kanji : `DATA.kanji[]` (`c`, `l` niveau, `ex` exemples `[mot, lecture, français]`, `cp` composants, tracés). Alias `K`, `KL`.
 - Grammaire : `GRAM` (leçons), `GEX` (exercices), `gmQ/gmTiles/gmCheck/gmEnd/gmExplain` (blocs façon Duolingo, panneau `fbShow`, animation `gmFlip`).
+- Écriture : `judge()` → `score()` (points alignés, forme décalée, puis `chamfer()` ; sens vérifié ; tolérance `tolK()` selon `store.set.tol` 0 souple / 1 normale / 2 exigeante).
 - Leçon de 5 min : `lsMakeSteps()` génère 12 étapes (types `kr`, `img`, `mp` paires emoji, `bd`, `pt`, `fm`, `rd`), rendu dans `lsDraw()`, clics via `data-ls`.
 - Amis : `amisPage()`, `friendsPush()`, `mySum()`, clics via `data-fr` ; lien d'invitation `#ami=CODE`.
 - Thèmes clair/sombre via variables CSS (`--green-soft`, `--red-soft`, `--surface`, `--line`, `--accent`…). Respecter `prefers-reduced-motion`.

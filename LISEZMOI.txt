@@ -29,3 +29,7 @@ Le dossier public/ contient maintenant 6 fichiers : index.html, sw.js, manifest.
    (La liaison KV "KV" reste la même, rien d'autre à configurer.)
 2. Envoie ensuite tout le dossier public/ sur Cloudflare Pages comme d'habitude.
 Si tu fais l'étape 2 sans l'étape 1, l'écran Amis affichera "Le serveur doit être mis à jour".
+
+--- v2.23 (4 déc.) : écriture plus souple ---
+Seul le site change (le Worker ne change pas).
+-> Projet "ipadkanji" > New deployment > envoie TOUT le contenu du dossier public/.
