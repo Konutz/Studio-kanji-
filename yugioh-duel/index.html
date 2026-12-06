@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Duel Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion : un compagnon de table de jeu, vif mais lisible en pleine partie
+   IDEA le tapis de duel : deux camps face à face, une bande centrale qui fait office d'arbitre
+   PICTURE les deux compteurs de PV géants, et le fil des six phases avec un curseur qui glisse
+   COLOUR tapis nuit #0f1115, joueur bleu #3d8bfd, joueur rouge #ef4b55, dégâts #ff6b6b, soin #3ddc97, or #e8b84a pour la victoire
+   TYPE Saira Condensed (chiffres, phases) + Saira (texte)
+   LAYOUT téléphone : adversaire retourné en haut, phases au centre, toi en bas ; large : trois colonnes */
+:root{color-scheme:dark;--bg:#0f1115;--mat:#171b22;--ink:#eef1f6;--mute:#a3acbb;--line:#2b313c;--p0:#3d8bfd;--p1:#ef4b55;--dmg:#ff6b6b;--heal:#3ddc97;--gold:#e8b84a;--pc:var(--p0)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2a1418 0%,transparent 60%),radial-gradient(120% 60% at 50% 100%,#10213d 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cn{font-family:"Saira Condensed",Saira,sans-serif}
+.top{display:flex;align-items:center;gap:8px;padding:8px max(16px,2vw);border-bottom:1px solid var(--line);background:rgba(10,12,16,.7)}
+.brand{white-space:nowrap;font:800 20px/1 "Saira Condensed",sans-serif;letter-spacing:.01em;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand svg{width:22px;height:22px}
+.sample{font:600 13px Saira;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:99px;padding:2px 10px;background:none}
+.tb{min-height:40px;min-width:40px;border-radius:10px;border:1px solid var(--line);background:#1a1f28;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-weight:600;font-size:14px}
+.tb svg{width:18px;height:18px;flex:none}
+.tb.run{border-color:color-mix(in srgb,var(--heal) 60%,transparent)}
+.tb.run svg{color:var(--heal)}
+#tm{font:700 16px "Saira Condensed";font-variant-numeric:tabular-nums}
+#table{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:10px max(12px,2vw)}
+.pl{position:relative;border-radius:18px;padding:12px 14px;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 22%,var(--mat)),var(--mat) 70%);border:1px solid color-mix(in srgb,var(--pc) 35%,var(--line));transition:box-shadow .4s,transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s;overflow:hidden}
+#p0{--pc:var(--p0)}#p1{--pc:var(--p1)}
+.pl.on{box-shadow:0 0 0 2px var(--pc),0 0 32px -6px var(--pc)}
+.pl:not(.on){opacity:.86}
+.face #p1{transform:rotate(180deg)}
+.pl::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit}
+.pl.hit::after{background:radial-gradient(circle at 50% 45%,rgba(255,80,80,.55),transparent 70%);animation:flash .6s ease-out}
+.pl.heal::after{background:radial-gradient(circle at 50% 45%,rgba(61,220,151,.45),transparent 70%);animation:flash .7s ease-out}
+.plh{display:flex;align-items:center;gap:8px}
+.nm{font:700 20px/1.1 "Saira Condensed";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:13px;font-weight:600;padding:1px 9px;border-radius:99px;background:var(--pc);color:#fff;opacity:0;transform:scale(.6);transition:.35s cubic-bezier(.3,1.6,.5,1)}
+.on .tag{opacity:1;transform:none}
+.lpw{position:relative;display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}
+.lp{font:800 clamp(56px,15vw,96px)/1 "Saira Condensed";font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lpl{font:700 18px "Saira Condensed";color:var(--mute)}
+.lp.shake{animation:shake .45s}
+.delta{position:absolute;left:clamp(150px,42vw,250px);top:10px;font:800 30px "Saira Condensed";pointer-events:none;animation:rise 1.3s ease-out forwards;white-space:nowrap}
+.delta.m{color:var(--dmg)}.delta.p{color:var(--heal)}
+.bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:var(--pc);border-radius:inherit;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.btns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.btns button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);font:700 15px "Saira Condensed";padding:0 2px;white-space:nowrap;transition:transform .12s,background .2s}
+.btns button:active{transform:scale(.93)}
+.btns button:hover{background:rgba(255,255,255,.1)}
+.btns .m{color:#ffb3b3}.btns .p{color:var(--heal)}
+.btns svg{width:18px;height:18px;vertical-align:middle}
+.mid{--pc:var(--p0);display:flex;flex-direction:column;gap:10px;min-height:0;border-radius:18px;padding:12px;background:rgba(14,16,21,.85);border:1px solid var(--line);border-top:3px solid var(--pc);transition:border-color .5s}
+.mid.a1{--pc:var(--p1)}
+.trow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.turn{font:800 26px/1 "Saira Condensed"}
+.turn small{font-size:15px;color:var(--mute);font-weight:600;margin-right:4px}
+.who{font-weight:600;color:var(--pc);transition:color .5s}
+.sum{margin-left:auto;min-height:36px;border-radius:99px;border:1px solid var(--line);background:#1a1f28;padding:0 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;transition:.25s}
+.sum i{width:10px;height:10px;border-radius:50%;background:var(--heal);box-shadow:0 0 8px var(--heal);transition:.25s}
+.sum.used i{background:#59606d;box-shadow:none}
+.sum.used{color:var(--mute)}
+.sum.dim{opacity:.5}
+.phases{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:#0a0c10;border-radius:13px;padding:4px;border:1px solid var(--line)}
+.ind{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:10px;background:var(--pc);box-shadow:0 4px 18px -4px var(--pc);transition:left .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1),background .5s}
+.ph{position:relative;z-index:1;min-height:44px;border:0;border-radius:10px;background:none;font:700 15px/1.05 "Saira Condensed";color:var(--mute);padding:2px;transition:color .3s}
+.ph b{display:block;font-size:11px;font-weight:600;opacity:.7}
+.ph.cur{color:#fff}
+.ph.done{color:#cfd5df}
+.ph.off{opacity:.3;text-decoration:line-through;cursor:not-allowed}
+.help{flex:1;min-height:0;overflow-y:auto;border-radius:12px;padding:12px 14px;background:linear-gradient(180deg,#1b2029,#151920);border:1px solid var(--line)}
+.help.in{animation:slidein .4s cubic-bezier(.2,.8,.2,1)}
+.help h3{margin:0 0 2px;font:800 24px/1.1 "Saira Condensed"}
+.help h3 span{font:600 15px Saira;color:var(--mute);margin-left:6px}
+.help p{margin:6px 0}
+.help ul{margin:6px 0 0;padding-left:20px}
+.help li{margin:4px 0}
+.help li::marker{color:var(--pc)}
+.note{border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);padding:6px 10px;border-radius:0 8px 8px 0;margin:8px 0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.steps div{background:#0f1218;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;line-height:1.3}
+.steps b{display:block;font:700 15px "Saira Condensed";color:var(--pc)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#1d222c;padding:0 14px;font-weight:600;font-size:15px}
+.acts .pr{flex:1 1 200px;background:var(--pc);border-color:transparent;color:#fff;font:800 19px "Saira Condensed";display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 24px -10px var(--pc);transition:background .5s,transform .12s}
+.acts .pr:active{transform:scale(.97)}
+.acts .pr svg{width:20px;height:20px;transition:transform .3s}
+.acts .pr:hover svg{transform:translateX(4px)}
+.acts .bt{border-color:color-mix(in srgb,var(--p1) 60%,var(--line));color:#ffc9cc}
+[hidden]{display:none!important}
+@media(min-width:900px){
+#table{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;padding:16px}
+.face #p1{transform:none}
+.pl{display:flex;flex-direction:column;justify-content:center;padding:20px}
+.lp{font-size:clamp(72px,8vw,120px)}
+.btns{grid-template-columns:repeat(4,minmax(0,1fr))}.btns [data-a=hist]{grid-column:span 2}
+.btns button{min-height:52px;font-size:18px}
+.delta{left:auto;right:16px}
+}
+@media(max-width:899px){.plh{position:absolute;top:12px;right:14px;flex-direction:row-reverse;max-width:45%}.lpw{margin:0}.lp{font-size:clamp(52px,15vw,72px)}.bar{margin-bottom:8px}.pl{padding:10px 12px}.delta{left:auto;right:14px;top:34px}#table{gap:8px;padding:8px 10px}.mid{padding:10px;gap:8px}}
+@media(max-width:600px){.lg{display:none}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{flex-wrap:nowrap}.acts button{padding:0 12px;white-space:nowrap}.acts .pr{flex:1 1 auto;font-size:18px}}
+@media(max-height:700px) and (max-width:899px){.lp{font-size:48px}.help{font-size:15px}}
+@media(max-width:420px){.btns button{font-size:14px}.ph{font-size:14px}.ph b{display:none}.top .lbl,.brand span,.who{display:none}.top{gap:6px}}
+dialog{border:1px solid var(--line);border-radius:20px;background:#161a21;color:var(--ink);padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto}
+dialog[open]{animation:pop .3s cubic-bezier(.2,.9,.3,1.2)}
+dialog::backdrop{background:rgba(5,6,9,.72);backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 12px;font:800 28px/1.05 "Saira Condensed"}
+.fld{display:block;margin:12px 0 4px;font-size:14px;font-weight:600;color:var(--mute)}
+.inp{width:100%;min-height:46px;border-radius:10px;border:1px solid #3a4250;background:#0f1218;color:var(--ink);font:500 16px Saira;padding:0 12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;gap:4px;background:#0f1218;border:1px solid var(--line);border-radius:12px;padding:4px;flex-wrap:wrap}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{flex:1 1 0;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-weight:600;font-size:15px;cursor:pointer;padding:0 8px;text-align:center;transition:background .25s,color .25s;color:var(--mute)}
+.seg input:checked+label{background:#2c3442;color:#fff}
+.seg input:focus-visible+label{outline:2px solid var(--gold)}
+.dact{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.dact button{flex:1 1 140px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#222834;font-weight:600}
+.dact .go{background:var(--gold);color:#1a1205;border-color:transparent;font:800 19px "Saira Condensed"}
+.dact .red{background:var(--dmg);color:#2a0606;border-color:transparent;font:800 19px "Saira Condensed"}
+.dact .grn{background:var(--heal);color:#052016;border-color:transparent;font:800 19px "Saira Condensed"}
+.kd{font:800 56px/1 "Saira Condensed";text-align:right;padding:10px 14px;border-radius:12px;background:#0f1218;border:1px solid var(--line);font-variant-numeric:tabular-nums;min-height:78px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.kp button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:#20252f;font:700 24px "Saira Condensed";transition:transform .1s}
+.kp button:active{transform:scale(.92);background:#2c3442}
+.hl{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto}
+.hl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.hl .d{font:800 22px "Saira Condensed";white-space:nowrap}
+.hl .d.m{color:var(--dmg)}.hl .d.p{color:var(--heal)}
+.hl .t{color:var(--mute);font-size:14px}
+.hl .v{font:700 17px "Saira Condensed";white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:20px 0;text-align:center}
+.res{margin-top:14px;border-radius:12px;padding:12px 14px;background:#0f1218;border:1px solid var(--line);min-height:84px}
+.res b{font:800 26px "Saira Condensed"}
+.res .m{color:var(--dmg)}
+.stage{height:190px;display:grid;place-items:center;perspective:700px}
+.coin{width:130px;height:130px;position:relative;transform-style:preserve-3d;transition:transform 1.6s cubic-bezier(.2,.7,.2,1)}
+.coin div{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:800 30px "Saira Condensed";backface-visibility:hidden;background:radial-gradient(circle at 35% 30%,#ffe7a3,#e8b84a 45%,#9b6d14);color:#4a3205;box-shadow:inset 0 0 0 8px rgba(255,255,255,.25),inset 0 0 0 11px rgba(120,80,10,.5)}
+.coin .bk{transform:rotateY(180deg);background:radial-gradient(circle at 35% 30%,#f1f3f7,#b9c1cf 45%,#6b7384);color:#1e2430}
+.toss{animation:toss 1.6s cubic-bezier(.3,.6,.4,1)}
+.die{width:120px;height:120px;border-radius:22px;background:linear-gradient(145deg,#fafbfd,#d5dae3);box-shadow:inset 0 -6px 0 rgba(0,0,0,.12),0 18px 30px -12px #000;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:16px;gap:4px}
+.die i{border-radius:50%;background:#14171c;width:22px;height:22px;place-self:center;visibility:hidden}
+.die i.s{visibility:visible}
+.die.roll{animation:tumble .9s cubic-bezier(.3,.6,.3,1)}
+.big{text-align:center;font:800 34px "Saira Condensed";min-height:44px}
+.win{text-align:center;overflow:hidden;position:relative}
+.win::before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(rgba(232,184,74,.16) 0 10deg,transparent 10deg 20deg);animation:spin 18s linear infinite;z-index:0}
+.win>*{position:relative;z-index:1}
+.win h2{font-size:44px;color:var(--gold);margin-top:10px}
+.crown{width:84px;height:84px;margin:0 auto;animation:pop .6s cubic-bezier(.2,.9,.3,1.4)}
+.mlist{display:grid;gap:8px}
+.mlist button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#20252f;text-align:left;padding:8px 14px;font-weight:600}
+.mlist button small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+#banner{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:50}
+#banner .bn{width:100%;padding:18px 16px;text-align:center;background:linear-gradient(90deg,transparent,var(--pc) 20%,var(--pc) 80%,transparent);color:#fff;transform:scaleX(0);opacity:0}
+#banner .bn.go{animation:banner 1.7s cubic-bezier(.2,.8,.2,1)}
+#banner .bn b{display:block;font:800 clamp(36px,8vw,60px)/1 "Saira Condensed"}
+#banner .bn span{font-weight:600;font-size:17px}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes rise{0%{opacity:0;transform:translateY(14px) scale(.7)}15%{opacity:1;transform:translateY(0) scale(1.15)}30%{transform:scale(1)}100%{opacity:0;transform:translateY(-46px)}}
+@keyframes slidein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes toss{0%,100%{transform:translateY(0)}45%{transform:translateY(-70px)}}
+@keyframes tumble{0%{transform:rotate(0) scale(1)}30%{transform:rotate(200deg) scale(.8) translateY(-30px)}60%{transform:rotate(320deg) scale(1.05)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes banner{0%{transform:scaleX(0);opacity:0}18%{transform:scaleX(1);opacity:1}78%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1) translateY(-20px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="2.5" width="12" height="17" rx="2" transform="rotate(-8 9 11)"/><rect x="9" y="4.5" width="12" height="17" rx="2" fill="#0f1115" transform="rotate(8 15 13)"/></svg><span>Duel Assistant</span></div>
+  <button class="sample" id="sampleBtn" hidden><span class="lbl">Partie d'</span>exemple</button>
+  <button class="tb" id="timerBtn" title="Chronomètre : appuyer pour mettre en pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span id="tm">00:00</span></button>
+  <button class="tb" id="coinBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="9"/><ellipse cx="12" cy="12" rx="5" ry="5"/></svg><span class="lbl">Pièce</span></button>
+  <button class="tb" id="diceBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span class="lbl">Dé</span></button>
+  <button class="tb" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+
+<main id="table" class="face">
+  <section class="pl" id="p1" data-i="1"></section>
+  <section class="mid" id="mid">
+    <div class="trow">
+      <div class="turn"><small>Tour</small><span id="tn">1</span></div>
+      <div class="who" id="who"></div>
+      <button class="sum" id="sum"><i></i><span></span></button>
+    </div>
+    <div class="phases" id="phases"><span class="ind" id="ind"></span></div>
+    <div class="help" id="help"></div>
+    <div class="acts">
+      <button id="toEnd"><span class="lg">Aller à la </span>End Phase</button>
+      <button id="calcBtn" class="bt"><span class="lg">Calculer un </span>Combat</button>
+      <button id="next" class="pr"><span id="nextL">Phase suivante</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </section>
+  <section class="pl" id="p0" data-i="0"></section>
+</main>
+
+<div id="banner"><div class="bn"><b id="bnT"></b><span id="bnS"></span></div></div>
+
+<dialog id="dSetup">
+  <h2>Nouveau duel</h2>
+  <div class="row2">
+    <div><label class="fld" for="sN0">Joueur 1 (bas)</label><input class="inp" id="sN0" maxlength="18" autocomplete="off"></div>
+    <div><label class="fld" for="sN1">Joueur 2 (haut)</label><input class="inp" id="sN1" maxlength="18" autocomplete="off"></div>
+  </div>
+  <span class="fld">Points de vie de départ</span>
+  <div class="seg"><input type="radio" name="slp" id="lp4" value="4000"><label for="lp4">4000</label><input type="radio" name="slp" id="lp8" value="8000" checked><label for="lp8">8000</label><input type="radio" name="slp" id="lpc" value="c"><label for="lpc">Autre</label></div>
+  <input class="inp" id="sLPc" type="number" inputmode="numeric" min="100" step="100" placeholder="Ex. 16000" hidden style="margin-top:8px">
+  <span class="fld">Qui commence ?</span>
+  <div class="seg"><input type="radio" name="sf" id="sf0" value="0" checked><label for="sf0" id="sf0l">Joueur 1</label><input type="radio" name="sf" id="sf1" value="1"><label for="sf1" id="sf1l">Joueur 2</label><input type="radio" name="sf" id="sfr" value="r"><label for="sfr">Au hasard</label></div>
+  <span class="fld">Aide affichée</span>
+  <div class="seg"><input type="radio" name="sm" id="smd" value="deb" checked><label for="smd">Débutant : tout expliqué</label><input type="radio" name="sm" id="sme" value="exp"><label for="sme">Expert : l'essentiel</label></div>
+  <div class="dact"><button id="sCancel">Annuler</button><button class="go" id="sGo">Commencer le duel</button></div>
+</dialog>
+
+<dialog id="dPad">
+  <h2 id="padT">Points de vie</h2>
+  <div class="kd" id="padV">0</div>
+  <div class="kp" id="kp"></div>
+  <div class="dact"><button class="red" id="padM">Retirer</button><button class="grn" id="padP">Ajouter</button></div>
+</dialog>
+
+<dialog id="dHist">
+  <h2 id="histT">Historique</h2>
+  <ul class="hl" id="histL"></ul>
+  <div class="dact"><button id="histX">Fermer</button><button class="go" id="histU">Annuler le dernier changement</button></div>
+</dialog>
+
+<dialog id="dCalc">
+  <h2>Calcul de combat</h2>
+  <p style="margin:0;color:var(--mute)">Attaquant : <b id="cA" style="color:var(--ink)"></b></p>
+  <label class="fld" for="cAtk">ATK du monstre attaquant</label>
+  <input class="inp" id="cAtk" type="number" inputmode="numeric" min="0" step="50" placeholder="Ex. 2500">
+  <span class="fld">Cible</span>
+  <div class="seg"><input type="radio" name="ct" id="ctA" value="a" checked><label for="ctA">Monstre en Attaque</label><input type="radio" name="ct" id="ctD" value="d"><label for="ctD">Monstre en Défense</label><input type="radio" name="ct" id="ctX" value="x"><label for="ctX">Attaque directe</label></div>
+  <div id="cDefW"><label class="fld" for="cDef" id="cDefL">ATK du monstre ciblé</label><input class="inp" id="cDef" type="number" inputmode="numeric" min="0" step="50" placeholder="Ex. 2000"></div>
+  <div class="res" id="cRes"></div>
+  <div class="dact"><button id="cX">Fermer</button><button class="red" id="cGo">Appliquer les dégâts</button></div>
+</dialog>
+
+<dialog id="dCoin">
+  <h2>Pile ou face</h2>
+  <div class="stage"><div id="coinW"><div class="coin" id="coin"><div>PILE</div><div class="bk">FACE</div></div></div></div>
+  <div class="big" id="coinR"></div>
+  <div class="dact"><button id="coinX">Fermer</button><button class="go" id="coinGo">Lancer</button></div>
+</dialog>
+
+<dialog id="dDice">
+  <h2>Lancer de dé</h2>
+  <div class="stage"><div class="die" id="die"></div></div>
+  <div class="big" id="dieR"></div>
+  <div class="dact"><button id="dieX">Fermer</button><button class="go" id="dieGo">Lancer</button></div>
+</dialog>
+
+<dialog id="dMenu">
+  <h2>Menu</h2>
+  <div class="mlist">
+    <button id="mNew">Nouveau duel<small>Choisir les joueurs, les PV et qui commence</small></button>
+    <button id="mRe">Revanche<small>Mêmes joueurs, PV remis à zéro, le perdant commence</small></button>
+    <button id="mMode">Aide : <span id="mModeV"></span><small>Basculer entre mode débutant et mode expert</small></button>
+    <button id="mFace">Face à face : <span id="mFaceV"></span><small>Retourne le compteur du haut vers l'adversaire (téléphone posé à plat)</small></button>
+  </div>
+  <div class="dact"><button id="mX">Fermer</button></div>
+</dialog>
+
+<dialog id="dWin" class="win">
+  <svg class="crown" viewBox="0 0 64 64"><path d="M8 46 4 18l16 12 12-20 12 20 16-12-4 28z" fill="#e8b84a"/><path d="M8 46h48v8H8z" fill="#b88a26"/><circle cx="32" cy="10" r="4" fill="#ffe7a3"/><circle cx="4" cy="18" r="3" fill="#ffe7a3"/><circle cx="60" cy="18" r="3" fill="#ffe7a3"/></svg>
+  <h2 id="winT"></h2>
+  <p id="winS" style="color:var(--mute)"></p>
+  <div class="dact"><button id="winU">Annuler le dernier coup</button><button class="go" id="winRe">Revanche</button></div>
+</dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const KEY = 'duel-assistant-v1';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const PH = [
+  {k:'Draw', n:'Draw Phase', fr:'Phase de pioche', x:'Pioche 1 carte.', t:[
+    'Pioche 1 carte du dessus de ton Deck.',
+    'Si tu dois piocher alors que ton Deck est vide, tu perds le duel.',
+    'Après la pioche, les deux joueurs peuvent activer des Pièges et des Magies Jeu-Rapide.']},
+  {k:'Standby', n:'Standby Phase', fr:"Phase d'attente", x:'Résous les effets « pendant la Standby Phase ».', t:[
+    'Résous les effets qui se déclenchent « pendant la Standby Phase » : coûts de maintien, cartes qui reviennent, compteurs à ajouter…',
+    "Aucune invocation n'est possible pendant cette phase.",
+    'Les deux joueurs peuvent encore répondre avec des Pièges ou des Magies Jeu-Rapide.']},
+  {k:'Main 1', n:'Main Phase 1', fr:'Phase principale 1', x:'1 Invocation Normale/Posée, Invocations Spéciales, Magies et Pièges, changements de position.', t:[
+    '1 Invocation Normale ou Pose de monstre par tour. Niveau 5-6 : 1 Sacrifice. Niveau 7 et plus : 2 Sacrifices.',
+    'Invocations Spéciales : autant que les effets et règles le permettent (Fusion, Synchro, Xyz, Pendule, Lien…).',
+    'Active ou pose des cartes Magie et Piège (5 zones maximum). Un Piège posé ne peut pas être activé le tour où il a été posé.',
+    "Change la position de combat d'un monstre : 1 fois par monstre, jamais le tour où il a été invoqué.",
+    "Retourne face recto un monstre posé : c'est une Invocation Flip."]},
+  {k:'Battle', n:'Battle Phase', fr:'Phase de combat', x:'Chaque monstre en Attaque peut attaquer 1 fois. Utilise le calculateur.', t:[
+    'Chaque monstre en position d\'Attaque peut attaquer une fois.',
+    "Si l'adversaire n'a aucun monstre, tu peux l'attaquer directement.",
+    'Un monstre attaqué face verso est retourné avant le calcul des dégâts.',
+    "Tu peux ne pas attaquer du tout : passe alors à la Main Phase 2."]},
+  {k:'Main 2', n:'Main Phase 2', fr:'Phase principale 2', x:'Mêmes actions que la Main Phase 1.', t:[
+    'Mêmes actions que la Main Phase 1.',
+    "Si tu n'as pas encore fait ton Invocation Normale, tu peux encore la faire.",
+    'Bon moment pour poser des Pièges et mettre tes monstres en Défense avant le tour adverse.']},
+  {k:'End', n:'End Phase', fr:'Phase de fin', x:'Effets de fin de tour, main limitée à 6 cartes.', t:[
+    'Résous les effets « pendant la End Phase ».',
+    'Si tu as plus de 6 cartes en main, défausse-toi jusqu\'à en avoir 6.',
+    'Les effets qui durent « jusqu\'à la fin du tour » prennent fin.']}
+];
+const STEPS = [['Start Step','Début du combat'],['Battle Step','Déclare une attaque et sa cible'],['Damage Step','Calcul ATK contre ATK ou DEF'],['End Step','Fin des combats']];
+
+const sample = () => ({sample:true, start:8000, players:[{name:'Alex', lp:7200},{name:'Sam', lp:6900}], first:0, turn:4, active:1, phase:2, normal:false, mode:'deb', face:true,
+  hist:[{p:0,d:-800,from:8000,to:7200,t:2,l:'Combat'},{p:1,d:-1100,from:8000,to:6900,t:3,l:'Combat'}], timer:{acc:754000, run:true, since:Date.now()}});
+let S;
+const shown = [0, 0];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return d && d.players ? d : null; } catch (e) { return null; } };
+const other = () => 1 - S.active;
+const off = i => S.turn === 1 && (i === 3 || i === 4);
+
+/* ---------- joueurs ---------- */
+const ICON_KP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>';
+const ICON_H = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>';
+for (const i of [0, 1]) {
+  $('#p' + i).innerHTML = `<div class="plh"><span class="nm"></span><span class="tag">À son tour</span></div>
+  <div class="lpw"><span class="lp">0</span><span class="lpl">PV</span></div>
+  <div class="bar"><i></i></div>
+  <div class="btns"><button class="m" data-d="-1000">−1000</button><button class="m" data-d="-500">−500</button><button class="m" data-d="-100">−100</button><button class="p" data-d="500">+500</button><button data-a="half" aria-label="Diviser par deux">½</button><button data-a="pad" aria-label="Saisir un montant">${ICON_KP}</button><button data-a="hist" aria-label="Historique">${ICON_H}</button></div>`;
+}
+const anims = [0, 0];
+function animLP(i, to) {
+  const el = $('#p' + i + ' .lp'), from = shown[i];
+  cancelAnimationFrame(anims[i]);
+  if (RM || from === to) { shown[i] = to; el.textContent = to; return; }
+  const t0 = performance.now(), dur = Math.min(900, 350 + Math.abs(to - from) / 6);
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3;
+    shown[i] = Math.round(from + (to - from) * e); el.textContent = shown[i];
+    if (k < 1) anims[i] = requestAnimationFrame(step); };
+  anims[i] = requestAnimationFrame(step);
+}
+function fx(i, d) {
+  const p = $('#p' + i), lp = p.querySelector('.lp');
+  p.classList.remove('hit', 'heal'); lp.classList.remove('shake'); void p.offsetWidth;
+  p.classList.add(d < 0 ? 'hit' : 'heal'); if (d < 0) lp.classList.add('shake');
+  const s = document.createElement('span');
+  s.className = 'delta ' + (d < 0 ? 'm' : 'p'); s.textContent = (d < 0 ? '−' : '+') + Math.abs(d);
+  p.querySelector('.lpw').append(s); s.addEventListener('animationend', () => s.remove());
+  setTimeout(() => s.remove(), 1600);
+}
+function change(i, d, l) {
+  const P = S.players[i], from = P.lp, to = Math.max(0, from + d), real = to - from;
+  if (!real) return;
+  P.lp = to; S.hist.push({p:i, d:real, from, to, t:S.turn, l});
+  fx(i, real); animLP(i, to); renderPlayers(); save();
+  if (to === 0) setTimeout(() => victory(1 - i), RM ? 0 : 900);
+}
+function renderPlayers() {
+  for (const i of [0, 1]) {
+    const p = $('#p' + i), P = S.players[i];
+    p.querySelector('.nm').textContent = P.name;
+    p.classList.toggle('on', S.active === i);
+    p.querySelector('.bar i').style.width = Math.min(100, P.lp / S.start * 100) + '%';
+  }
+}
+
+/* ---------- tour et phases ---------- */
+$('#phases').insertAdjacentHTML('beforeend', PH.map((p, i) => `<button class="ph" data-ph="${i}">${p.k}<b>${i === 2 || i === 4 ? 'Principale' : p.fr.replace('Phase de ', '').replace("Phase d'", '')}</b></button>`).join(''));
+function placeInd() {
+  const c = document.querySelector(`.ph[data-ph="${S.phase}"]`);
+  if (!c) return;
+  $('#ind').style.left = c.offsetLeft + 'px'; $('#ind').style.width = c.offsetWidth + 'px';
+}
+const roPh = new ResizeObserver(placeInd); roPh.observe($('#phases'));
+function nextPhase() { let n = S.phase + 1; while (n < 6 && off(n)) n++; return n; }
+function helpHTML() {
+  const p = PH[S.phase], notes = [];
+  if (S.turn === 1 && S.phase === 0) notes.push('Premier tour du duel : le joueur qui commence <b>ne pioche pas</b>.');
+  if (S.turn === 1 && (S.phase === 2 || S.phase === 1)) notes.push('Premier tour : pas de Battle Phase. Après la Main Phase 1, on passe directement à la End Phase.');
+  if ((S.phase === 2 || S.phase === 4) && S.normal) notes.push('Invocation Normale déjà utilisée ce tour.');
+  let h = `<h3>${p.n}<span>${p.fr}</span></h3>` + notes.map(n => `<div class="note">${n}</div>`).join('');
+  if (S.mode === 'exp') return h + `<p>${p.x}</p>`;
+  if (S.phase === 3) h += `<div class="steps">${STEPS.map(s => `<div><b>${s[0]}</b>${s[1]}</div>`).join('')}</div>`;
+  return h + `<ul>${p.t.map(t => `<li>${t}</li>`).join('')}</ul>`;
+}
+let lastKey = '';
+function renderMid() {
+  $('#mid').classList.toggle('a1', S.active === 1);
+  $('#tn').textContent = S.turn;
+  $('#who').textContent = 'À ' + S.players[S.active].name + ' de jouer';
+  const sum = $('#sum');
+  sum.classList.toggle('used', S.normal); sum.classList.toggle('dim', !(S.phase === 2 || S.phase === 4));
+  sum.querySelector('span').textContent = 'Invocation Normale : ' + (S.normal ? 'utilisée' : 'dispo');
+  document.querySelectorAll('.ph').forEach(b => { const i = +b.dataset.ph;
+    b.classList.toggle('cur', i === S.phase); b.classList.toggle('done', i < S.phase); b.classList.toggle('off', off(i)); });
+  placeInd();
+  const key = S.turn + '-' + S.phase + '-' + S.mode + '-' + S.normal, help = $('#help');
+  help.innerHTML = helpHTML();
+  if (key !== lastKey) { help.classList.remove('in'); void help.offsetWidth; help.classList.add('in'); help.scrollTop = 0; lastKey = key; }
+  $('#toEnd').hidden = S.phase >= 5 || S.phase < 2;
+  $('#calcBtn').hidden = S.phase !== 3;
+  $('#nextL').innerHTML = S.phase === 5 ? 'Fin du tour<span class="lg"> · à ' + esc(S.players[other()].name) + '</span>' : '<span class="lg">Phase suivante : </span>' + PH[nextPhase()].k;
+  $('#table').classList.toggle('face', S.face);
+  $('#sampleBtn').hidden = !S.sample;
+}
+function render() { renderPlayers(); renderMid(); }
+function goPhase(i) { if (off(i) || i === S.phase) return; S.phase = i; renderMid(); save(); }
+function endTurn() {
+  S.active = other(); S.turn++; S.phase = 0; S.normal = false;
+  render(); save(); banner('Tour ' + S.turn, 'À ' + S.players[S.active].name + ' de jouer', S.active);
+}
+function banner(t, s, i) {
+  const b = $('#banner .bn');
+  $('#bnT').textContent = t; $('#bnS').textContent = s;
+  b.style.setProperty('--pc', `var(--p${i})`);
+  b.classList.remove('go'); void b.offsetWidth; if (!RM) b.classList.add('go');
+}
+
+/* ---------- chronomètre ---------- */
+const elapsed = () => S.timer.acc + (S.timer.run ? Date.now() - S.timer.since : 0);
+function tick() {
+  const s = Math.floor(elapsed() / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, z = n => String(n).padStart(2, '0');
+  $('#tm').textContent = (h ? h + ':' : '') + z(m) + ':' + z(s % 60);
+  $('#timerBtn').classList.toggle('run', S.timer.run);
+}
+setInterval(() => S && tick(), 500);
+
+/* ---------- dialogues ---------- */
+const openD = id => { const d = $(id); if (!d.open) d.showModal(); };
+const closeD = id => $(id).close();
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+function openSetup(pre) {
+  $('#sN0').value = pre ? S.players[0].name : ''; $('#sN1').value = pre ? S.players[1].name : '';
+  $('#sN0').placeholder = 'Joueur 1'; $('#sN1').placeholder = 'Joueur 2';
+  syncFirstLabels(); openD('#dSetup');
+}
+function syncFirstLabels() { $('#sf0l').textContent = $('#sN0').value.trim() || 'Joueur 1'; $('#sf1l').textContent = $('#sN1').value.trim() || 'Joueur 2'; }
+$('#sN0').addEventListener('input', syncFirstLabels); $('#sN1').addEventListener('input', syncFirstLabels);
+document.querySelectorAll('[name=slp]').forEach(r => r.addEventListener('change', () => { $('#sLPc').hidden = !$('#lpc').checked; }));
+function newDuel(names, start, first, mode, face) {
+  S = {sample:false, start, players:names.map(name => ({name, lp:start})), first, turn:1, active:first, phase:0, normal:false, mode, face, hist:[], timer:{acc:0, run:true, since:Date.now()}};
+  shown[0] = shown[1] = 0; animLP(0, start); animLP(1, start); render(); save(); tick();
+}
+$('#sGo').addEventListener('click', () => {
+  const names = [$('#sN0').value.trim() || 'Joueur 1', $('#sN1').value.trim() || 'Joueur 2'];
+  let start = +document.querySelector('[name=slp]:checked').value;
+  if (!start) start = Math.max(100, Math.round(+$('#sLPc').value || 8000));
+  const fv = document.querySelector('[name=sf]:checked').value, rnd = fv === 'r';
+  const first = rnd ? (Math.random() < .5 ? 0 : 1) : +fv;
+  const mode = document.querySelector('[name=sm]:checked').value;
+  closeD('#dSetup');
+  newDuel(names, start, first, mode, S ? S.face : true);
+  banner('Tour 1', names[first] + ' commence' + (rnd ? ' (tirage au sort)' : ''), first);
+});
+$('#sCancel').addEventListener('click', () => closeD('#dSetup'));
+function rematch() {
+  const loser = S.players[0].lp <= S.players[1].lp ? 0 : 1;
+  newDuel(S.players.map(p => p.name), S.start, loser, S.mode, S.face);
+  banner('Revanche', S.players[loser].name + ' commence', loser);
+}
+
+/* pavé numérique */
+let pad = {i:0, v:''};
+$('#kp').innerHTML = ['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(k => `<button data-k="${k}">${k}</button>`).join('');
+const padShow = () => { $('#padV').textContent = pad.v || '0'; };
+$('#kp').addEventListener('click', e => { const k = e.target.closest('button')?.dataset.k; if (!k) return;
+  if (k === '⌫') pad.v = pad.v.slice(0, -1); else if (pad.v.length < 6 && !(pad.v === '' && k[0] === '0')) pad.v += k; padShow(); });
+$('#padM').addEventListener('click', () => { const v = +pad.v; closeD('#dPad'); if (v) change(pad.i, -v, 'Saisie'); });
+$('#padP').addEventListener('click', () => { const v = +pad.v; closeD('#dPad'); if (v) change(pad.i, v, 'Saisie'); });
+
+/* historique */
+let histI = 0;
+function openHist(i) {
+  histI = i; const L = S.hist.filter(h => h.p === i).reverse();
+  $('#histT').textContent = 'Historique de ' + S.players[i].name;
+  $('#histL').innerHTML = L.length ? L.map(h => `<li><span class="d ${h.d < 0 ? 'm' : 'p'}">${h.d < 0 ? '−' : '+'}${Math.abs(h.d)}</span><span class="t">Tour ${h.t} · ${esc(h.l)}</span><span class="v">${h.from} → ${h.to}</span></li>`).join('') : '<li class="empty">Aucun changement de PV pour le moment.</li>';
+  $('#histU').disabled = !L.length; openD('#dHist');
+}
+function undo(i) {
+  let k = -1; for (let j = S.hist.length - 1; j >= 0; j--) if (S.hist[j].p === i) { k = j; break; }
+  if (k < 0) return;
+  const h = S.hist.splice(k, 1)[0]; S.players[i].lp -= h.d;
+  fx(i, -h.d); animLP(i, S.players[i].lp); renderPlayers(); save();
+}
+$('#histU').addEventListener('click', () => { undo(histI); openHist(histI); });
+$('#histX').addEventListener('click', () => closeD('#dHist'));
+
+/* calculateur de combat */
+function calc() {
+  const a = Math.max(0, +$('#cAtk').value || 0), d = Math.max(0, +$('#cDef').value || 0), t = document.querySelector('[name=ct]:checked').value;
+  const A = S.players[S.active].name, O = S.players[other()].name;
+  $('#cDefW').hidden = t === 'x'; $('#cDefL').textContent = t === 'a' ? 'ATK du monstre ciblé' : 'DEF du monstre ciblé';
+  let msg, dmg = null;
+  if (!$('#cAtk').value) msg = "Entre l'ATK de ton monstre pour voir le résultat.";
+  else if (t === 'x') { dmg = {p:other(), v:a}; msg = `Attaque directe : ${esc(O)} perd <b class="m">${a}</b> PV.`; }
+  else if (!$('#cDef').value) msg = `Entre ${t === 'a' ? "l'ATK" : 'la DEF'} du monstre ciblé.`;
+  else if (t === 'a') {
+    if (a > d) { dmg = {p:other(), v:a - d}; msg = `Le monstre ciblé est détruit. ${esc(O)} perd <b class="m">${a - d}</b> PV.`; }
+    else if (a < d) { dmg = {p:S.active, v:d - a}; msg = `Ton monstre est détruit. ${esc(A)} perd <b class="m">${d - a}</b> PV.`; }
+    else msg = a === 0 ? 'Égalité à 0 : aucun monstre détruit, aucun dégât.' : 'Égalité : les deux monstres sont détruits, aucun dégât.';
+  } else {
+    if (a > d) msg = 'Le monstre en Défense est détruit. Aucun dégât (sauf effet de percée).';
+    else if (a < d) { dmg = {p:S.active, v:d - a}; msg = `Aucun monstre détruit. ${esc(A)} perd <b class="m">${d - a}</b> PV.`; }
+    else msg = 'Égalité : rien n\'est détruit, aucun dégât.';
+  }
+  $('#cRes').innerHTML = msg; cDmg = dmg && dmg.v ? dmg : null; $('#cGo').disabled = !cDmg;
+}
+let cDmg = null;
+['#cAtk', '#cDef'].forEach(s => $(s).addEventListener('input', calc));
+document.querySelectorAll('[name=ct]').forEach(r => r.addEventListener('change', calc));
+$('#calcBtn').addEventListener('click', () => { $('#cA').textContent = S.players[S.active].name; $('#cAtk').value = ''; $('#cDef').value = ''; calc(); openD('#dCalc'); setTimeout(() => $('#cAtk').focus(), 50); });
+$('#cGo').addEventListener('click', () => { if (!cDmg) return; closeD('#dCalc'); change(cDmg.p, -cDmg.v, 'Combat'); });
+$('#cX').addEventListener('click', () => closeD('#dCalc'));
+
+/* pièce */
+let rot = 0;
+$('#coinGo').addEventListener('click', () => {
+  const heads = Math.random() < .5; rot += 180 * (8 + ((rot / 180 % 2 === 0) === heads ? 0 : 1));
+  $('#coinR').textContent = ''; $('#coin').style.transform = `rotateY(${rot}deg)`;
+  const w = $('#coinW'); w.classList.remove('toss'); void w.offsetWidth; w.classList.add('toss');
+  setTimeout(() => { $('#coinR').textContent = heads ? 'Pile !' : 'Face !'; }, RM ? 0 : 1600);
+});
+$('#coinBtn').addEventListener('click', () => { $('#coinR').textContent = ''; openD('#dCoin'); });
+$('#coinX').addEventListener('click', () => closeD('#dCoin'));
+
+/* dé */
+const PIPS = {1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]};
+$('#die').innerHTML = '<i></i>'.repeat(9);
+const face = n => $('#die').querySelectorAll('i').forEach((p, k) => p.classList.toggle('s', PIPS[n].includes(k)));
+face(5);
+let rolling = 0;
+$('#dieGo').addEventListener('click', () => {
+  const n = 1 + Math.floor(Math.random() * 6), die = $('#die');
+  clearInterval(rolling); $('#dieR').textContent = '';
+  die.classList.remove('roll'); void die.offsetWidth; die.classList.add('roll');
+  if (RM) { face(n); $('#dieR').textContent = n; return; }
+  rolling = setInterval(() => face(1 + Math.floor(Math.random() * 6)), 90);
+  setTimeout(() => { clearInterval(rolling); face(n); $('#dieR').textContent = n; }, 900);
+});
+$('#diceBtn').addEventListener('click', () => { $('#dieR').textContent = ''; openD('#dDice'); });
+$('#dieX').addEventListener('click', () => closeD('#dDice'));
+
+/* menu et victoire */
+function menuSync() { $('#mModeV').textContent = S.mode === 'exp' ? 'expert' : 'débutant'; $('#mFaceV').textContent = S.face ? 'activé' : 'désactivé'; }
+$('#menuBtn').addEventListener('click', () => { menuSync(); openD('#dMenu'); });
+$('#mX').addEventListener('click', () => closeD('#dMenu'));
+$('#mNew').addEventListener('click', () => { closeD('#dMenu'); openSetup(!S.sample); });
+$('#mRe').addEventListener('click', () => { closeD('#dMenu'); rematch(); });
+$('#mMode').addEventListener('click', () => { S.mode = S.mode === 'exp' ? 'deb' : 'exp'; menuSync(); renderMid(); save(); });
+$('#mFace').addEventListener('click', () => { S.face = !S.face; menuSync(); renderMid(); save(); });
+$('#sampleBtn').addEventListener('click', () => openSetup(false));
+function victory(w) {
+  if (S.players[1 - w].lp > 0) return;
+  S.timer.acc = elapsed(); S.timer.run = false; tick(); save();
+  $('#winT').textContent = S.players[w].name + ' gagne !';
+  $('#winS').textContent = S.players[1 - w].name + ' est tombé à 0 PV au tour ' + S.turn + '.';
+  openD('#dWin');
+}
+$('#winRe').addEventListener('click', () => { closeD('#dWin'); rematch(); });
+$('#winU').addEventListener('click', () => { closeD('#dWin'); const h = S.hist[S.hist.length - 1]; if (h) undo(h.p); S.timer.since = Date.now(); S.timer.run = true; save(); tick(); });
+
+/* événements principaux */
+document.querySelectorAll('.pl').forEach(p => p.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const i = +p.dataset.i;
+  if (b.dataset.d) change(i, +b.dataset.d, +b.dataset.d < 0 ? 'Dégâts' : 'Gain de PV');
+  else if (b.dataset.a === 'half') change(i, Math.ceil(S.players[i].lp / 2) - S.players[i].lp, 'PV divisés par 2');
+  else if (b.dataset.a === 'pad') { pad = {i, v:''}; padShow(); $('#padT').textContent = 'PV de ' + S.players[i].name; openD('#dPad'); }
+  else if (b.dataset.a === 'hist') openHist(i);
+}));
+$('#phases').addEventListener('click', e => { const b = e.target.closest('.ph'); if (b) goPhase(+b.dataset.ph); });
+$('#next').addEventListener('click', () => S.phase === 5 ? endTurn() : goPhase(nextPhase()));
+$('#toEnd').addEventListener('click', () => goPhase(5));
+$('#sum').addEventListener('click', () => { S.normal = !S.normal; renderMid(); save(); });
+$('#timerBtn').addEventListener('click', () => { const t = S.timer; if (t.run) { t.acc = elapsed(); t.run = false; } else { t.since = Date.now(); t.run = true; } tick(); save(); });
+document.addEventListener('keydown', e => { if (document.querySelector('dialog[open]') || e.target.matches('input')) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); $('#next').click(); } });
+
+function start(data) {
+  S = data && data.players ? data : (load() || sample());
+  if (S.timer.run) S.timer.since = S.timer.since || Date.now();
+  shown[0] = S.players[0].lp; shown[1] = S.players[1].lp;
+  $('#p0 .lp').textContent = shown[0]; $('#p1 .lp').textContent = shown[1];
+  render(); tick();
+  window.claude?.hot?.snapshot?.(() => S);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
