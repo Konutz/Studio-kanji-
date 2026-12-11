@@ -1,6 +1,6 @@
 # Studio Kanji (projet `ipadkanji`)
 
-PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.23** (affichée « v2.6 » dans l’app, `APP_VERSION`).
+PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.24** (affichée « v2.6.1 » dans l’app, `APP_VERSION`).
 Hébergement : Cloudflare Pages (dossier `public/`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
 Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
 

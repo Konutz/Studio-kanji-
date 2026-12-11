@@ -1441,6 +1441,7 @@ function setActive(i){
     s.querySelector('.hintg').id='hint'; s.querySelector('.demog').id='demo'; s.querySelector('canvas').id='ink';
     P.cv=P.cvs[i]; P.ctx=P.cv.getContext('2d');
   } else { P.cv=null; P.ctx=null; }
+  fitAll(); /* sur téléphone, seule la case active est affichée : on dimensionne sa zone au moment où elle apparaît */
 }
 function sizeStage(){
   const c=document.getElementById('cahier'); if(!c) return;
@@ -5814,8 +5815,11 @@ function revKanaHtml(k){
 }
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-rk]'); if(!t) return; store.set.revKana=store.set.revKana===false; save(); drawRev(); });
 /* ---------- historique des mises à jour ---------- */
-const APP_VERSION='2.6';
+const APP_VERSION='2.6.1';
 const MAJ=[
+ {v:'2.6.1',d:'11 décembre 2026',t:'Correction de l’écriture sur téléphone',n:[
+  'Écriture : sur téléphone, à partir de la 2e case, le trait s’affichait déformé et décalé par rapport au doigt. C’est corrigé.'
+ ]},
  {v:'2.6',d:'4 décembre 2026',t:'Écriture plus souple',n:[
   'Écriture : les traits sont acceptés plus facilement (crochets, rythme irrégulier, trait un peu décalé)',
   'Options : nouveau réglage « Tolérance du tracé » (Souple par défaut, Normale, Exigeante)'

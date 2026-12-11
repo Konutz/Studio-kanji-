@@ -33,3 +33,7 @@ Si tu fais l'étape 2 sans l'étape 1, l'écran Amis affichera "Le serveur doit 
 --- v2.23 (4 déc.) : écriture plus souple ---
 Seul le site change (le Worker ne change pas).
 -> Projet "ipadkanji" > New deployment > envoie TOUT le contenu du dossier public/.
+
+--- v2.24 (11 déc.) : correction écriture sur téléphone ---
+Seul le site change (le Worker ne change pas).
+-> Projet "ipadkanji" : nouveau déploiement avec TOUT le contenu du dossier public/.
