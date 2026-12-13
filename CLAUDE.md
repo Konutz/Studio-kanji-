@@ -1,7 +1,8 @@
 # Studio Kanji (projet `ipadkanji`)
 
 PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.25** (affichée « v2.7 » dans l’app, `APP_VERSION`).
-Hébergement : Cloudflare Pages (dossier `public/`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
+Hébergement : Cloudflare Worker `ipadkanji` (fichiers statiques du dossier `public/`, adresse `https://ipadkanji.konutzdev.workers.dev`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
+**Déploiement automatique (Workers Builds)** : chaque envoi sur la branche `main` de GitHub redéploie les deux Workers (`wrangler.jsonc` à la racine pour le site, `api/wrangler.jsonc` pour l'API, dossier racine « api » côté Cloudflare). Plus de zip à envoyer à la main.
 Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
 
 ## Arborescence
@@ -28,7 +29,8 @@ Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.wor
 1. Syntaxe : extraire le plus gros `<script>` de `index.html` dans un fichier et lancer `node --check`.
 2. Tester avec Playwright/Chromium (iPad 1180×820 et iPhone 390×780). Au premier lancement une fenêtre d'accueil `.wl` bloque les clics : la retirer dans les tests (`document.querySelectorAll('.wl').forEach(e=>e.remove())`).
 3. Worker : tester avec un KV simulé (Map) ; les appels réseau du client peuvent être interceptés avec `page.route(API+'/**')`.
-4. Incrémenter le cache dans `sw.js`, rezipper tout le dossier, rappeler à l'utilisateur d'envoyer TOUT `public/` (et le Worker si `api/worker.js` a changé).
+4. Incrémenter le cache dans `sw.js`, puis envoyer sur `main` (avec l'accord de l'utilisateur) : Cloudflare déploie tout seul. Vérifier ensuite le statut du déploiement (check run GitHub) et la date de modification des Workers.
+5. `wrangler deploy --dry-run` (dans la racine et dans `api/`) valide les configurations sans rien déployer.
 
 ## Contexte
 Application personnelle, développée avec Claude ; l'utilisateur parle français, les messages et textes de l'app sont en français. Le réseau (pip/npm) peut être coupé dans l'environnement de travail.

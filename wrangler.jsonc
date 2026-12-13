@@ -1,0 +1,10 @@
+// Site Studio Kanji : Worker « ipadkanji » qui sert les fichiers du dossier public/.
+// Déployé automatiquement par Cloudflare (Workers Builds) à chaque envoi sur la branche main.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ipadkanji",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./public"
+  }
+}

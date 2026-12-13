@@ -41,3 +41,12 @@ Seul le site change (le Worker ne change pas).
 --- v2.25 (13 déc.) : mots-clés et rappel ---
 Seul le site change (le Worker ne change pas).
 -> Worker "ipadkanji" : nouveau déploiement avec TOUT le contenu du dossier public/.
+
+--- DÉPLOIEMENT AUTOMATIQUE (à régler une seule fois) ---
+Les fichiers wrangler.jsonc (racine) et api/wrangler.jsonc permettent à Cloudflare de déployer tout seul
+à chaque mise à jour de la branche main sur GitHub. Réglage dans Cloudflare :
+1. Workers & Pages > ipadkanji > Settings > Builds > Connect : dépôt konutz/studio-kanji-, branche main,
+   dossier racine vide (/), commande de déploiement : npx wrangler deploy.
+2. Workers & Pages > ipadkanji-api > Settings > Builds > Connect : même dépôt, branche main,
+   dossier racine : api, commande de déploiement : npx wrangler deploy.
+Ensuite, plus besoin d'envoyer de zip ni de coller le code du Worker.

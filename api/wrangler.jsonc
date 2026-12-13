@@ -1,0 +1,11 @@
+// Serveur des comptes, de la synchronisation et des amis : Worker « ipadkanji-api ».
+// Déployé automatiquement par Cloudflare (Workers Builds, dossier racine « api ») à chaque envoi sur main.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ipadkanji-api",
+  "main": "worker.js",
+  "compatibility_date": "2025-11-01",
+  "kv_namespaces": [
+    { "binding": "KV", "id": "86c7c4aa67764c9fbc7b5e014b1b71f2" }
+  ]
+}
