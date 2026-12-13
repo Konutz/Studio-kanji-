@@ -1,6 +1,6 @@
 # Studio Kanji (projet `ipadkanji`)
 
-PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.24** (affichée « v2.6.1 » dans l’app, `APP_VERSION`).
+PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.25** (affichée « v2.7 » dans l’app, `APP_VERSION`).
 Hébergement : Cloudflare Pages (dossier `public/`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
 Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
 
@@ -18,6 +18,7 @@ Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.wor
 - Données kanji : `DATA.kanji[]` (`c`, `l` niveau, `ex` exemples `[mot, lecture, français]`, `cp` composants, tracés). Alias `K`, `KL`.
 - Grammaire : `GRAM` (leçons), `GEX` (exercices), `gmQ/gmTiles/gmCheck/gmEnd/gmExplain` (blocs façon Duolingo, panneau `fbShow`, animation `gmFlip`).
 - Écriture : `judge()` → `score()` (points alignés, forme décalée, puis `chamfer()` ; sens vérifié ; tolérance `tolK()` selon `store.set.tol` 0 souple / 1 normale / 2 exigeante).
+- Mots-clés uniques : `kwOf(k)` (premier sens de `k.fr`, sauf exceptions dans la table `KWO`, ~576 entrées ; chaque mot-clé est unique sur les 2211 kanji — vérifier l’unicité si on en modifie). Rappel mot-clé → kanji : quiz `qz.type==='rappel'` (route `#rappel`), file de répétition séparée `store.rp` (`rpSrs`, `rpPool` = kanji déjà rencontrés dans `store.prog`), fusionnée à la synchro.
 - Leçon de 5 min : `lsMakeSteps()` génère 12 étapes (types `kr`, `img`, `mp` paires emoji, `bd`, `pt`, `fm`, `rd`), rendu dans `lsDraw()`, clics via `data-ls`.
 - Amis : `amisPage()`, `friendsPush()`, `mySum()`, clics via `data-fr` ; lien d'invitation `#ami=CODE`.
 - Thèmes clair/sombre via variables CSS (`--green-soft`, `--red-soft`, `--surface`, `--line`, `--accent`…). Respecter `prefers-reduced-motion`.

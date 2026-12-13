@@ -37,3 +37,7 @@ Seul le site change (le Worker ne change pas).
 --- v2.24 (11 déc.) : correction écriture sur téléphone ---
 Seul le site change (le Worker ne change pas).
 -> Projet "ipadkanji" : nouveau déploiement avec TOUT le contenu du dossier public/.
+
+--- v2.25 (13 déc.) : mots-clés et rappel ---
+Seul le site change (le Worker ne change pas).
+-> Worker "ipadkanji" : nouveau déploiement avec TOUT le contenu du dossier public/.

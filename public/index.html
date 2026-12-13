@@ -793,6 +793,10 @@ body.kd #practice .msg{flex:1 1 100%;min-height:34px;padding:6px 12px;font-size:
 body.kd #practice .reps{justify-content:center;width:100%}
 body.kd #practice .cahier{flex:1 1 auto;min-height:0;display:block;position:relative;max-width:none;margin:0}
 body.kd #practice .cahier .stage{display:none}
+.rp-kw{font-size:30px;font-weight:800;margin:4px 0 8px}
+.rp-hint{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+.kwb{font-size:14px;color:var(--fg2);margin:2px 0 6px}
+.kwb b{color:var(--fg)}
 body.kd #practice .cahier .stage.active,body.kd #practice .cahier.isdone .stage:last-child{display:block;position:absolute;left:50%;top:50%;width:var(--ss,300px);height:var(--ss,300px);margin:calc(var(--ss,300px)/-2) 0 0 calc(var(--ss,300px)/-2);border-radius:20px}
 body.kd #practice .cahier .stage::before{content:none}
 body.kd #practice .p-tools{flex-wrap:nowrap;gap:6px;margin:0;justify-content:center}
@@ -978,8 +982,8 @@ const LEVELS=[['all','Tous'],['5','N5'],['4','N4'],['3','N3'],['2','N2'],['1','N
 
 /* ---------- stockage : localStorage + synchro db si disponible ---------- */
 const LS='kanji-n4-v1';
-const store={prog:{},days:{},quiz:{n:0,ok:0},gram:{},tr:{},cm:{},cards:{earned:0,spent:0,last:'',own:{},holo:{},opened:0},set:{goal:5,dayGoal:10,mode:'guided',ghost:true,hint:true,nums:false,level:'all',klSort:'count',kanaTab:'h',theme:'auto',cols2:0,glevel:'4'}};
-try{const s=JSON.parse(localStorage.getItem(LS)||'null'); if(s){Object.assign(store.prog,s.prog||{}); Object.assign(store.days,s.days||{}); if(s.quiz) store.quiz=s.quiz; if(s.gram) store.gram=s.gram; if(s.tr) store.tr=s.tr; if(s.cm) store.cm=s.cm; if(s.cards) Object.assign(store.cards,s.cards); if(s.lesson) store.lesson=s.lesson; Object.assign(store.set,s.set||{});}}catch(e){}
+const store={prog:{},rp:{},days:{},quiz:{n:0,ok:0},gram:{},tr:{},cm:{},cards:{earned:0,spent:0,last:'',own:{},holo:{},opened:0},set:{goal:5,dayGoal:10,mode:'guided',ghost:true,hint:true,nums:false,level:'all',klSort:'count',kanaTab:'h',theme:'auto',cols2:0,glevel:'4'}};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null'); if(s){Object.assign(store.prog,s.prog||{}); Object.assign(store.days,s.days||{}); if(s.quiz) store.quiz=s.quiz; if(s.gram) store.gram=s.gram; if(s.tr) store.tr=s.tr; if(s.cm) store.cm=s.cm; if(s.rp) store.rp=s.rp; if(s.cards) Object.assign(store.cards,s.cards); if(s.lesson) store.lesson=s.lesson; Object.assign(store.set,s.set||{});}}catch(e){}
 function applyTheme(){
   const t=store.set.theme, r=document.documentElement;
   if(t==='light'||t==='dark') r.setAttribute('data-theme',t); else r.removeAttribute('data-theme');
@@ -1008,6 +1012,7 @@ async function initDb(){
         if(r.gram) for(const c in r.gram){ const a=store.gram[c], b=r.gram[c]; if(!a||(b.t||0)>(a.t||0)) store.gram[c]=b; }
         if(r.tr) for(const c in r.tr){ const a=(store.tr||(store.tr={}))[c], b=r.tr[c]; if(!a||(b.t||0)>(a.t||0)) store.tr[c]=b; }
         if(r.cm) for(const c in r.cm){ const a=(store.cm||(store.cm={}))[c], b=r.cm[c]; if(!a||(b.t||0)>(a.t||0)) store.cm[c]=b; }
+        if(r.rp) for(const c in r.rp){ const a=(store.rp||(store.rp={}))[c], b=r.rp[c]; if(!a||(b.t||0)>(a.t||0)) store.rp[c]=b; }
       }
       try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}
       const h=location.hash; if(!h.startsWith('#k-')&&h!=='#quiz') route();
@@ -1039,10 +1044,20 @@ function srs(c,q){ /* q : 0 à revoir, 1 bien, 2 facile */
   p.d=Date.now()+(p.b===0?10*60*1000:INTERVALS[p.b]*864e5); p.t=Date.now(); p.n=(p.n||0)+1; if(q===0) p.x=(p.x||0)+1;
 }
 const isDue=k=>{const p=store.prog[k.c]; return !p||p.d==null||p.d<=Date.now();};
+/* rappel mot-clé → kanji : file de répétition séparée (store.rp). q : 0 raté, 1 réussi avec indice, 2 réussi seul */
+function rpSrs(c,q){ const rp=store.rp||(store.rp={}), p=rp[c]||(rp[c]={}), b0=p.b||0;
+  p.b=q===0?0:q===1?Math.max(1,Math.min(b0,1)):Math.min(6,b0+1);
+  p.d=Date.now()+(p.b===0?10*60*1000:INTERVALS[p.b]*864e5); p.t=Date.now(); p.n=(p.n||0)+1; if(q===0) p.x=(p.x||0)+1; }
+const rpDue=k=>{ const p=(store.rp||{})[k.c]; return !p||p.d==null||p.d<=Date.now(); };
+const rpPool=()=>visible().filter(k=>store.prog[k.c]&&rpDue(k)); /* seulement les kanji déjà rencontrés */
 
 /* ---------- utilitaires ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const visible=()=>K.filter(k=>store.set.level==='all'||String(k.l)===String(store.set.level));
+/* mots-clés uniques : un mot français différent pour chaque kanji (méthode par composants, rappel mot-clé → kanji).
+   Par défaut, le premier sens de k.fr ; KWO liste les kanji dont le premier sens est déjà pris par un autre kanji. */
+const KWO={}; `員:employé|地:terrain|昼:journée|物:objet|用:affaire|界:frontière|空:vide|者:quelqu'un|亡:perdu|件:cas|値:prix|偉:remarquable|努:effort|勤:être en poste|原:plaine|否:nier|命:ordre|和:japonais|回:fois|婦:dame|宅:domicile|守:respecter|居:résider|市:marché|師:enseignant|庭:jardin (de maison)|想:imaginer|所:endroit|抜:extraire|断:refuser|晩:soirée|構:se soucier|横:travers|治:gouverner|済:régler|演:représenter|由:raison d'être|申:dire humblement|留:retenir|盗:dérober|直:réparer|相:aspect|眠:sommeil|福:chance|程:mesure|精:raffiné|給:salaire|絶:absolument|老:vieillir|職:emploi|負:porter|込:bondé|途:en route|過:excès|達:pluriel|違:se tromper|都:métropole|配:s'inquiéter|関:barrière|険:danger|面:face|了:achever|令:décret|伺:rendre visite|停:s'arrêter|像:statue|児:petit enfant|則:principe|副:secondaire|占:occuper|厚:chaleureux|召:convoquer|各:chacun|含:inclure|周:circonférence|団:association|固:durcir|均:moyenne|埋:remplir|塔:pagode|境:confins|委:comité|底:base|律:loi écrite|恋:amour (passion)|患:souffrir|悩:se tourmenter|担:se charger|挟:glisser entre|捜:rechercher|接:joindre|改:réformer|昇:s'élever|普:universel|札:étiquette|机:table|林:bosquet|械:instrument|沈:déprimé|涼:rafraîchissant|清:nettoyer|測:arpenter|濯:rincer|灯:lampe|燥:assécher|珍:curieux|甘:sucré|磨:frotter|童:enfance|築:bâtir|簡:bref|籍:inscrit|純:authentique|細:détaillé|総:ensemble général|署:poste|群:foule|翌:lendemain|肌:épiderme|膚:peau (corps)|舟:barque|般:en général|芸:art (talent)|蔵:réserve (stock)|衣:habit|被:couvrir|裏:envers|複:multiple|触:entrer en contact|詰:serrer|販:vente|貯:mettre de côté|貿:échange|賞:féliciter|賢:sage|贈:faire un cadeau|踊:sauter|輪:roue|輸:expédier|造:créer|郵:courrier|門:portail|陸:continent|順:tour de rôle|預:déposer|齢:âge (années)|丞:assistant|丹:cinabre|乏:manquer de|亘:s'étendre sur|亦:aussi|享:jouir de|亮:limpide|伍:escouade|伎:art du kabuki|伴:compagnon|佐:adjoint|佑:secours divin|佳:excellent|併:fusionner|価:valeur|修:discipline|俸:traitement (salaire)|倉:grange|倖:aubaine|倣:suivre l'exemple|傑:exceptionnel|儀:cérémonial|允:consentir à|充:allouer|典:code|兼:à la fois|冴:vif|凌:surpasser|凜:digne|凡:banal|刈:faucher|刑:punir|剖:disséquer|剛:robuste|剤:dose|創:fonder|勁:vigoureux|勲:haut fait|匡:remettre droit|匿:anonyme|卓:hors pair|厄:malchance|又:ou bien|及:s'étendre|叙:décrire|吉:bon présage|吏:agent public|呈:remettre|呉:Wu|哲:philosophie|唄:chanson populaire|唯:seul et unique|唱:chanter en chœur|啓:révéler|喚:hurler|喬:orgueilleux|嘉:favorable|嘱:confier une mission|嚇:intimider|圏:sphère|圭:joyau angulaire|培:favoriser|堅:solide|墜:s'écraser|墾:mettre en culture|壁:paroi|壌:sol|士:gentilhomme|壮:grandiose|壱:un (officiel)|奇:bizarre|奉:dévouement|奎:dieu des lettres|奔:s'affairer|奨:recommander|妃:reine|妙:subtil|姻:union conjugale|嫁:se marier|宏:spacieux|宣:proclamer|宵:crépuscule|密:secret|寧:plutôt|審:instruire (une affaire)|射:tirer (à l'arc)|尋:s'enquérir|屈:céder|履:chausser|岳:pic|峠:col de montagne|峰:cime|崎:promontoire|嵩:s'accumuler|嶺:crête|巌:falaise|己:soi|帝:souverain|幣:monnaie|幻:fantôme|幽:reclus|庶:peuple (commun)|康:tranquillité|庸:médiocre|廉:prix modique|弐:deux (officiel)|弘:répandre|弧:arc (courbe)|弾:projectile|彩:coloriage|彬:harmonieux|彰:mettre en lumière|往:aller (vers)|循:cycle|微:infime|徴:indice|徹:percer à jour|忍:se cacher|志:volonté|応:réagir|怜:sagace|怪:mystère|恕:indulgence|恩:gratitude|恵:grâce|悟:éveil|悠:serein|悦:ravissement|悼:déplorer|惜:ménager|惟:méditer|惣:tout ensemble|慢:lenteur|慧:perspicace|慨:s'indigner|慶:festivité|憂:mélancolie|憶:mémoire|懐:nostalgique|懲:châtier|懸:être suspendu à|我:ego|戯:plaisanter|扉:page de titre|扱:manier|扶:entretenir|抄:extrait|把:poignée|抗:s'opposer|択:sélectionner|披:dévoiler|抽:tirer au sort|拒:rejeter|括:regrouper|捷:victoire|授:conférer|排:ranger|揚:frire|握:empoigner|援:secourir|搬:convoyer|搾:extorquer|摘:pincer|摩:friction|撃:attaquer|撲:cogner|擦:érafler|擬:simuler|攻:offensive|故:feu (défunt)|敏:prompt|敢:audacieux|敦:généreux|敷:étendre au sol|斉:uniforme|斐:orné|施:appliquer|旋:tournoyer|旨:sens|旺:florissant|昂:exalté|昆:postérité|昌:brillant|昭:lumineux|晃:éclat lumineux|晋:progresser|晏:tranquille|晟:clarté|晨:petit matin|暁:point du jour|暇:temps libre|暑:torride|暖:tiède|暢:aisance|曙:aurore|曹:magistrature|朋:camarade|朗:clair et joyeux|朴:rustique|朽:se décomposer|李:prune|杜:bois sacré|条:clause|架:suspendre|栽:repiquer|桃:pêcher|梅:prunier|梧:paulownia (arbre)|検:vérifier|楊:peuplier|楼:tour (bâtiment)|標:marque|樹:arbre (grand)|欣:allégresse|欽:révérer|款:article (de loi)|殖:multiplier|殴:rosser|毬:bogue|氏:clan|江:estuaire|沖:haute mer|沙:sable fin|沢:faveur|津:gué|洲:banc de sable|浄:propre|浦:anse|浪:errant|涯:horizon|淑:vertueux|淳:sincère|添:annexer|渓:ruisseau de montagne|渥:bienfait|湧:bouillonner|源:source (origine)|溝:rigole|滉:étendue d'eau|滋:croître|漂:dériver|漠:vague (flou)|漫:au hasard|漬:mariner|潔:intègre|潮:eau de mer|激:intense|炊:cuire le riz|焦:impatient|煮:faire bouillir|熙:radieux|燿:scintiller|爽:vivifiant|独:Allemagne|献:offrande|猶:encore plus|獲:capturer|玄:mystérieux|玖:neuf (officiel)|班:équipe|琉:Ryūkyū|琢:ciseler|瑛:éclat de joyau|璃:verre précieux|疾:maladie rapide|痴:stupide|皐:marais (rive)|皓:éclatant|益:avantage|盤:disque|眸:prunelle|眼:globe oculaire|睡:somnoler|督:superviser|瞭:évident|碁:go (jeu)|祉:bien-être|祐:protection divine|禍:calamité|禎:bon augure|秘:confidentiel|秩:régularité|稀:dilué|稚:immature|穏:paisible|穣:moisson abondante|穴:cavité|窯:fournaise|竣:terminer|端:extrémité|第:ordinal|策:stratagème|範:exemple à suivre|篤:grave|粋:pur|粛:solennel|糾:tordre|納:livrer (payer)|紘:vaste (corde)|素:élémentaire|索:corde (recherche)|累:cumuler|絃:corde d'instrument|結:conclure|絞:étrangler|絢:motif éclatant|統:unifier|継:hériter|綜:synthèse|綺:joli|締:nouer|縄:corde de paille|縛:lier|繁:foisonner|繊:délicat|繕:repriser|翔:planer|耀:rayonner|耗:s'user|肇:commencement|肖:portrait|肪:lard|胆:vésicule biliaire|胡:étranger|胴:torse|膨:enfler|至:culminer|舌:langue (organe)|舎:maisonnette|舜:Shun (nom propre)|芙:fleur de lotus|苑:parc|茉:jasmin d'Arabie|華:splendeur|蓄:épargner|蓉:hibiscus|薦:proposer|藩:domaine féodal|虚:creux|融:fusion|衆:multitude|衛:garde|衷:for intérieur|裂:fendre|裕:aisé|襟:revers|襲:assaillir|覆:recouvrir|視:inspecter|覧:parcourir des yeux|討:débattre|訴:porter plainte|詐:mentir|詳:précis|誘:séduire|請:solliciter|諮:soumettre à avis|諾:acquiescer|謄:transcrire|譲:concéder|貫:transpercer|賀:félicitations|賜:don|購:acquérir|赴:se rendre|趣:passe-temps|跳:sautiller|軌:ornière|較:mettre en balance|載:mettre à bord|輔:épauler|輩:génération|迅:célérité|迪:instruire|迫:imminent|透:transparent|逐:un à un|逓:successivement|逝:décéder|遇:faire bon accueil|遣:dépêcher|遭:subir|遵:obéir|遼:distant|還:restituer|邑:bourg|邦:nation|邪:injuste|郁:cultivé|郭:fortification|酌:verser à boire|酷:atroce|采:tirage|釈:libérer|鋳:couler (fonte)|錘:fuseau|錯:confondre|鍛:discipliner|鎮:calmer|鑑:miroir de vertu|閣:cabinet|閥:clique|阿:flatter|附:rattacher|陥:tomber dans|陰:négatif|陳:énoncer|陵:tombeau impérial|隆:prospérité|随:au gré de|隔:cloison|隼:épervier|離:quitter|雰:atmosphère|霊:esprit (fantôme)|靖:paix|鞠:balle (jeu)|項:nuque|須:indispensable|颯:bruit du vent|飢:famine|飼:élever (animaux)|養:nourrir|駄:charge de cheval|騰:monter en flèche|魔:sorcier|鮮:vif (frais)|麗:gracieux|麿:Maro (nom propre)|黎:obscur`.split('|').forEach(p=>{ const i=p.indexOf(':'); if(i>0) KWO[p.slice(0,i)]=p.slice(i+1); });
+const kwOf=k=>{ if(KWO[k.c]) return KWO[k.c]; let d=0,s=''; for(const ch of k.fr){ if(ch==='(') d++; if(ch===')') d--; if(!d&&(ch===','||ch===';')) break; s+=ch; } return s.trim(); };
 /* kana -> romaji (Hepburn simplifié) : pour afficher la prononciation sous les lectures */
 const KR_B={あ:'a',い:'i',う:'u',え:'e',お:'o',か:'ka',き:'ki',く:'ku',け:'ke',こ:'ko',さ:'sa',し:'shi',す:'su',せ:'se',そ:'so',た:'ta',ち:'chi',つ:'tsu',て:'te',と:'to',な:'na',に:'ni',ぬ:'nu',ね:'ne',の:'no',は:'ha',ひ:'hi',ふ:'fu',へ:'he',ほ:'ho',ま:'ma',み:'mi',む:'mu',め:'me',も:'mo',や:'ya',ゆ:'yu',よ:'yo',ら:'ra',り:'ri',る:'ru',れ:'re',ろ:'ro',わ:'wa',ゐ:'i',ゑ:'e',を:'o',ん:'n',が:'ga',ぎ:'gi',ぐ:'gu',げ:'ge',ご:'go',ざ:'za',じ:'ji',ず:'zu',ぜ:'ze',ぞ:'zo',だ:'da',ぢ:'ji',づ:'zu',で:'de',ど:'do',ば:'ba',び:'bi',ぶ:'bu',べ:'be',ぼ:'bo',ぱ:'pa',ぴ:'pi',ぷ:'pu',ぺ:'pe',ぽ:'po',ゔ:'vu'};
 const KR_Y={ゃ:'ya',ゅ:'yu',ょ:'yo'}, KR_V={ぁ:'a',ぃ:'i',ぅ:'u',ぇ:'e',ぉ:'o'}, KR_X={し:'sh',ち:'ch',じ:'j',ぢ:'j'};
@@ -1124,6 +1139,7 @@ function route(){
   else if(h==='kanji') { listView(); window.scrollTo(0,listScroll); return; }
   else if(h==='reviser') reviseView();
   else if(h==='quiz') quizMenu();
+  else if(h==='rappel'){ setBar(barMain('quiz')); qStart('rappel'); }
   else if(h==='grammaire') gramMenu();
   else if(h==='trous') trousMenu();
   else if(h==='composer') composerMenu();
@@ -1144,6 +1160,8 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
+/* un lien vers la page déjà ouverte (ex. « Autre quiz » depuis un quiz, qui reste sur #quiz) recharge cette page au lieu de ne rien faire */
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(a&&a.getAttribute('href')===location.hash&&!a.dataset.fx){ e.preventDefault(); route(); } });
 window.addEventListener('scroll',()=>{ const h=location.hash; if(!h||h==='#kanji') listScroll=window.scrollY; },{passive:true});
 
 /* ---------- accueil ---------- */
@@ -1284,10 +1302,16 @@ function quizMenu(){
     <div class="rev-top">${segLv('data-ql')}<span class="muted">10 questions par série</span></div>
     <button class="card qm" data-act="q-start" data-t="sens"><strong>Sens</strong><span>Je vois le kanji et je choisis son sens.</span></button>
     <button class="card qm" data-act="q-start" data-t="lecture"><strong>Lecture</strong><span>Je vois le kanji et je choisis une de ses lectures.</span></button>
+    <button class="card qm" data-act="q-start" data-t="rappel"><strong>Rappel par mot-clé</strong><span>Je lis un mot-clé et j’écris le kanji de mémoire. Les oublis reviennent vite, les kanji sus de plus en plus tard.${(()=>{ const n=rpPool().length; return n?` <b>${n} à faire.</b>`:''; })()}</span></button>
     <button class="card qm" data-act="q-start" data-t="ecrire"><strong>Écrire de mémoire</strong><span>Je lis le sens et j’écris le kanji au stylet, sans modèle.</span></button>
     <p class="muted" style="text-align:center;margin:0">${acc}</p></div>`;
 }
 function qStart(type){
+  if(type==='rappel'){
+    const now=Date.now(), rp=store.rp||{};
+    const list=rpPool().sort((a,b)=>((rp[a.c]?rp[a.c].d:now+1)-(rp[b.c]?rp[b.c].d:now+1))).slice(0,10);
+    qz={type,list,pos:0,score:0,wrong:[],picked:null,opts:null,done:false}; qDraw(); return;
+  }
   const pool=visible(); if(pool.length<4) return;
   const sh=[...pool].sort((a,b)=>(((store.prog[a.c]||{}).b||0)-((store.prog[b.c]||{}).b||0))+(Math.random()*3-1.5));
   qz={type,list:sh.slice(0,10),pos:0,score:0,wrong:[],picked:null,opts:null,done:false};
@@ -1308,15 +1332,31 @@ function qOptions(k){
 function qDraw(){
   if(cleanup){cleanup();cleanup=null;}
   setBar(barMain('quiz'));
+  if(qz.type==='rappel'&&!qz.list.length){
+    const rp=store.rp||{}, nx=visible().filter(k=>store.prog[k.c]&&rp[k.c]&&rp[k.c].d>Date.now()).map(k=>rp[k.c].d).sort((a,b)=>a-b)[0];
+    const when=nx?(nx-Date.now()<3600e3?'dans moins d’une heure':nx-Date.now()<864e5?'dans la journée':'le '+new Date(nx).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'';
+    $('#app').innerHTML=`<div class="rev"><div class="card final"><h2>Rien à rappeler pour l’instant</h2><p class="muted">Le rappel porte sur les kanji que tu as déjà rencontrés (révision, quiz, écriture)${when?'. Prochain rappel '+when:''}.</p><div class="rev-actions"><a class="btn primary lg" href="#kanji">Découvrir des kanji</a><a class="btn lg" href="#quiz">Autre quiz</a></div></div></div>`;
+    return;
+  }
   if(qz.pos>=qz.list.length){
     store.quiz.n+=0; save();
-    $('#app').innerHTML=`<div class="rev"><div class="card final"><div class="score">${qz.score} / ${qz.list.length}</div><p class="muted">${qz.score===qz.list.length?'Série parfaite.':'Les kanji ratés sont remis plus tôt dans tes révisions.'}</p>
-      ${qz.wrong.length?`<p class="sub" style="margin:0">À revoir</p><div class="chips" style="justify-content:center">${qz.wrong.map(k=>`<a class="chip" href="#k-${hex(k.c)}">${k.c}<small>${k.fr.split(',')[0]}</small></a>`).join('')}</div>`:''}
+    $('#app').innerHTML=`<div class="rev"><div class="card final"><div class="score">${qz.score} / ${qz.list.length}</div><p class="muted">${qz.score===qz.list.length?'Série parfaite.':qz.type==='rappel'?'Les kanji ratés reviendront dans 10 minutes.':'Les kanji ratés sont remis plus tôt dans tes révisions.'}</p>
+      ${qz.wrong.length?`<p class="sub" style="margin:0">À revoir</p><div class="chips" style="justify-content:center">${qz.wrong.map(k=>`<a class="chip" href="#k-${hex(k.c)}">${k.c}<small>${qz.type==='rappel'?kwOf(k):k.fr.split(',')[0]}</small></a>`).join('')}</div>`:''}
       <div class="rev-actions"><button class="btn primary lg" data-act="q-start" data-t="${qz.type}">Rejouer</button><a class="btn lg" href="#quiz">Autre quiz</a></div></div></div>`;
     return;
   }
   const k=qz.list[qz.pos]; qz.picked=null; qz.answered=false;
   const head=`<div class="rev-top"><span class="muted">Question ${qz.pos+1} / ${qz.list.length}</span><span class="muted">Score ${qz.score}</span></div>`;
+  if(qz.type==='rappel'){
+    qz.hint=false;
+    const cps=(k.cp||[]).map(x=>{ const o=byC[x[0]]; return `<span class="chip"><b class="jp">${x[0]}</b>${o?`<small>${esc(kwOf(o))}</small>`:''}</span>`; }).join('');
+    $('#app').innerHTML=`<div class="rev">${head}<div class="card"><p class="sub">Écris le kanji de ce mot-clé</p><div class="fr rp-kw">${esc(kwOf(k))}</div>
+      <div class="rp-hint" id="rphint" hidden>${k.fr!==kwOf(k)?`<div class="muted">Sens : ${esc(k.fr)}</div>`:''}${cps?`<div class="chips">${cps}</div>`:''}<div class="rline">${k.on.map(x=>`<span class="rd on">${x}</span>`).join('')}${k.kun.map(x=>`<span class="rd kun">${kun(x)}</span>`).join('')}</div></div>
+      <button class="btn sm soft" data-act="rp-hint" id="rphb">Indice</button>
+      <div id="qwrap"></div></div></div>`;
+    mountQuizStage(k,ok=>qWriteAnswer(ok));
+    return;
+  }
   if(qz.type==='ecrire'){
     $('#app').innerHTML=`<div class="rev">${head}<div class="card"><p class="sub">Écris ce kanji</p><div class="fr" style="font-size:26px;font-weight:700">${k.fr}</div>
       <div class="rline" style="margin-top:10px">${k.on.map(x=>`<span class="rd on">${x}</span>`).join('')}${k.kun.map(x=>`<span class="rd kun">${kun(x)}</span>`).join('')}</div>
@@ -1332,6 +1372,7 @@ function qDraw(){
 }
 function qRecord(ok){
   const k=qz.list[qz.pos];
+  if(qz.type==='rappel'){ rpSrs(k.c,ok?(qz.hint?1:2):0); bump(); if(ok) qz.score++; else qz.wrong.push(k); save(); return; }
   srs(k.c,ok?1:0); bump(); store.quiz.n++; if(ok) store.quiz.ok++;
   if(ok) qz.score++; else qz.wrong.push(k);
   save();
@@ -1406,7 +1447,7 @@ function detailView(k){
     <div class="bar-r"><a class="btn sm icon" href="#k-${hex(prev.c)}" aria-label="Précédent">‹</a><a class="btn sm icon" href="#k-${hex(next.c)}" aria-label="Suivant">›</a></div>`);
   const hero=k.kana
     ?`<div class="big jp ksp" data-kspeak="${hsay(k)}" role="button" aria-label="Écouter">${k.c}</div><div class="fr">${k.ro} ${say(k.c)}</div><span class="lvl">${k.kana==='h'?'Hiragana':'Katakana'} · ${k.s.length} trait${k.s.length>1?'s':''}</span>`
-    :`<div class="big jp ksp" data-kspeak="${hsay(k)}" role="button" aria-label="Écouter">${k.c}</div><div class="fr">${k.fr}</div><span class="lvl">JLPT N${k.l} · ${k.s.length} trait${k.s.length>1?'s':''}</span>`;
+    :`<div class="big jp ksp" data-kspeak="${hsay(k)}" role="button" aria-label="Écouter">${k.c}</div><div class="fr">${k.fr}</div><div class="kwb">Mot-clé : <b>${esc(kwOf(k))}</b></div><span class="lvl">JLPT N${k.l} · ${k.s.length} trait${k.s.length>1?'s':''}</span>`;
   const info=k.kana
     ?`<section class="card"><p class="sub">Prononciation</p><div class="ex"><span class="exw">${k.ro}</span>${say(k.c)}</div><p class="muted" style="margin:10px 0 0">${k.kana==='h'?'Hiragana':'Katakana'}${k.voiced?', avec dakuten ou handakuten':''}.</p></section>`
     :`<section class="card"><p class="sub">Lectures</p>${readings(k)}</section>
@@ -2003,6 +2044,7 @@ document.addEventListener('click',e=>{
   else if(a==='rev-new'){ rev=null; reviseView(); }
   else if(a==='rev-force'){ rev={level:store.set.level,queue:buildQueue(true),pos:0,flip:false,good:0,again:0,total:0}; rev.total=rev.queue.length; drawRev(); }
   else if(a==='q-start') qStart(t.dataset.t);
+  else if(a==='rp-hint'){ if(qz) qz.hint=true; const h=$('#rphint'); if(h) h.hidden=false; t.remove(); }
   else if(a==='q-pick') qPick(+t.dataset.i);
   else if(a==='q-next'){ qz.pos++; qDraw(); window.scrollTo(0,0); }
   else if(a==='cal-'){ calOff--; progView(); }
@@ -2471,6 +2513,7 @@ function mergeRemote(r){
   if(r.gram) for(const c in r.gram){ const a=store.gram[c], b=r.gram[c]; if(!a||(b.t||0)>(a.t||0)) store.gram[c]=b; }
         if(r.tr) for(const c in r.tr){ const a=(store.tr||(store.tr={}))[c], b=r.tr[c]; if(!a||(b.t||0)>(a.t||0)) store.tr[c]=b; }
         if(r.cm) for(const c in r.cm){ const a=(store.cm||(store.cm={}))[c], b=r.cm[c]; if(!a||(b.t||0)>(a.t||0)) store.cm[c]=b; }
+        if(r.rp) for(const c in r.rp){ const a=(store.rp||(store.rp={}))[c], b=r.rp[c]; if(!a||(b.t||0)>(a.t||0)) store.rp[c]=b; }
   if(r.lesson&&(r.lesson.n||0)>((store.lesson&&store.lesson.n)||0)) store.lesson=r.lesson;
   if(r.cards){ const a=store.cards,b=r.cards; a.earned=Math.max(a.earned,b.earned||0); a.spent=Math.max(a.spent,b.spent||0); if((b.last||'')>a.last) a.last=b.last; a.lastLv=a.lastLv||{}; for(const l in (b.lastLv||{})) if((b.lastLv[l]||'')>(a.lastLv[l]||'')) a.lastLv[l]=b.lastLv[l]; for(const c in (b.own||{})) a.own[c]=Math.max(a.own[c]||0,b.own[c]); for(const c in (b.holo||{})) a.holo[c]=1; a.opened=Math.max(a.opened||0,b.opened||0); a.init=1; if(b.start&&(!a.start||b.start<a.start)) a.start=b.start; a.unl=a.unl||{}; for(const l in (b.unl||{})) if(!a.unl[l]||b.unl[l]<a.unl[l]) a.unl[l]=b.unl[l]; }
 }
@@ -5815,8 +5858,14 @@ function revKanaHtml(k){
 }
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-rk]'); if(!t) return; store.set.revKana=store.set.revKana===false; save(); drawRev(); });
 /* ---------- historique des mises à jour ---------- */
-const APP_VERSION='2.6.1';
+const APP_VERSION='2.7';
 const MAJ=[
+ {v:'2.7',d:'13 décembre 2026',t:'Mots-clés et rappel',n:[
+  'Chaque kanji a maintenant son propre mot-clé français, différent de tous les autres (affiché sur la fiche du kanji)',
+  'Quiz : nouveau « Rappel par mot-clé ». Tu lis le mot-clé et tu écris le kanji de mémoire, avec un indice si besoin (composants, lectures)',
+  'Le rappel a sa propre répétition espacée : un oubli revient dans 10 minutes, un kanji su revient de plus en plus tard',
+  'Le bouton « Autre quiz » en fin de série fonctionne à nouveau'
+ ]},
  {v:'2.6.1',d:'11 décembre 2026',t:'Correction de l’écriture sur téléphone',n:[
   'Écriture : sur téléphone, à partir de la 2e case, le trait s’affichait déformé et décalé par rapport au doigt. C’est corrigé.'
  ]},
