@@ -1087,12 +1087,32 @@ const plain=s=>s.replace(/[（）]/g,'');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const icoSpk='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>';
 const say=(t,l)=>canSpeak?`<button class="say" data-say="${t}" aria-label="Écouter ${l||t}">${icoSpk}</button>`:'';
+/* voix japonaise : chargée en différé sur Android/Chrome (getVoices vide au premier appel) */
+let jaVoice=null, voicesSeen=false;
+function pickJaVoice(){ try{ const vs=speechSynthesis.getVoices()||[]; if(vs.length) voicesSeen=true; jaVoice=vs.find(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith('ja'))||null; }catch(e){} }
+if(canSpeak){ pickJaVoice(); try{ speechSynthesis.addEventListener('voiceschanged',pickJaVoice); }catch(e){} }
+/* navigateurs intégrés (Messenger, Facebook, Instagram…, WebView Android) : la synthèse vocale y est souvent muette */
+const inAppBrowser=/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|; wv\)/i.test(navigator.userAgent||'');
+function speakHelp(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const msg=inAppBrowser
+    ?'Le son ne fonctionne pas dans le navigateur de Messenger ou de Facebook. Ouvre l’app dans Chrome ou Safari (menu ⋮ ou •••, puis « Ouvrir dans le navigateur »).'
+    :voicesSeen&&!jaVoice
+      ?(ios?'Aucune voix japonaise sur cet appareil. Réglages > Accessibilité > Contenu énoncé > Voix > Japonais.':'Aucune voix japonaise sur cet appareil. Paramètres > Synthèse vocale (ou Google > Langues) : installe la voix japonaise.')
+      :'Le son ne démarre pas. Vérifie que le téléphone n’est pas en mode silencieux et que le volume est monté.';
+  document.querySelectorAll('.net-t').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='net-t'; d.setAttribute('role','status'); d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),7000);
+}
 function speak(t){
+  if(!canSpeak){ speakHelp(); return; }
   try{
-    const u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; u.rate=.85;
-    const v=(speechSynthesis.getVoices()||[]).find(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith('ja')); if(v) u.voice=v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  }catch(e){}
+    if(!jaVoice) pickJaVoice();
+    const u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; u.rate=.85; if(jaVoice) u.voice=jaVoice;
+    let started=false; u.onstart=()=>{ started=true; }; u.onend=()=>{ started=true; };
+    u.onerror=e=>{ if(e&&(e.error==='interrupted'||e.error==='canceled')) return; started=true; speakHelp(); };
+    const go=()=>{ try{ speechSynthesis.resume(); }catch(e){} speechSynthesis.speak(u); setTimeout(()=>{ if(!started&&!speechSynthesis.speaking) speakHelp(); },2500); };
+    /* Chrome Android ignore souvent un speak() lancé juste après cancel() : on laisse passer un instant */
+    if(speechSynthesis.speaking||speechSynthesis.pending){ speechSynthesis.cancel(); setTimeout(go,80); } else go();
+  }catch(e){ speakHelp(); }
 }
 const chip=(cls,inner,s)=>canSpeak?`<button class="rd ${cls}" data-say="${s}" aria-label="Écouter ${s}">${inner}</button>`:`<span class="rd ${cls}">${inner}</span>`;
 const segLv=attr=>`<div class="seg">${LEVELS.map(([v,l])=>`<button ${attr}="${v}" class="${String(store.set.level)===v?'on':''}">${l}</button>`).join('')}</div>`;
@@ -5858,8 +5878,12 @@ function revKanaHtml(k){
 }
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-rk]'); if(!t) return; store.set.revKana=store.set.revKana===false; save(); drawRev(); });
 /* ---------- historique des mises à jour ---------- */
-const APP_VERSION='2.7';
+const APP_VERSION='2.7.1';
 const MAJ=[
+ {v:'2.7.1',d:'17 décembre 2026',t:'Son plus fiable',n:[
+  'Écouter : la voix japonaise est mieux détectée sur Android, et un deuxième appui rapide ne coupe plus le son',
+  'Si le son ne peut pas sortir (navigateur de Messenger ou Facebook, pas de voix japonaise installée), l’app explique quoi faire'
+ ]},
  {v:'2.7',d:'13 décembre 2026',t:'Mots-clés et rappel',n:[
   'Chaque kanji a maintenant son propre mot-clé français, différent de tous les autres (affiché sur la fiche du kanji)',
   'Quiz : nouveau « Rappel par mot-clé ». Tu lis le mot-clé et tu écris le kanji de mémoire, avec un indice si besoin (composants, lectures)',
