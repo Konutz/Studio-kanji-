@@ -947,7 +947,8 @@ html.tsz2 body:not(.focus):not(.kd){zoom:1.2;width:calc(100vw/1.2);overflow-x:hi
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
 @media (pointer:coarse){.btn.sm,.seg button,.chip{min-height:44px}.say{min-width:44px;min-height:44px}}
 .lv-ch .btn{width:100%;box-sizing:border-box;min-width:0}
-.qtiles{grid-template-columns:repeat(7,1fr)!important;gap:6px!important}
+.qtiles{grid-template-columns:repeat(8,1fr)!important;gap:6px!important}
+@media (max-width:600px){.qtiles{grid-template-columns:repeat(4,1fr)!important;overflow:visible}}
 .qt{padding:10px 2px!important;font-size:12px!important}
 .qt small{font-size:10px!important}
 :root{--fg3:#74747a;--accent:#0062d1}
@@ -963,6 +964,30 @@ html.tsz2 body:not(.focus):not(.kd){zoom:1.2;width:calc(100vw/1.2);overflow-x:hi
 .rev.fit>.flash,.rev.fit>.final{justify-content:flex-start!important}
 .rev.fit>.flash>:first-child,.rev.fit>.final>:first-child{margin-top:auto!important}
 .rev.fit>.flash>:last-child,.rev.fit>.final>:last-child{margin-bottom:auto!important}
+.as .tr-t{text-align:left}
+.as-cb{font-weight:800;font-size:15px;color:var(--accent);min-width:90px;text-align:right;opacity:0;transition:opacity .2s}
+.as-cb.on{opacity:1;animation:pop .3s}
+.as-stack{position:relative;width:min(300px,70vw);margin:auto auto 22px;padding-top:18px;flex:none}
+.as-stack::before,.as-stack::after{content:"";position:absolute;left:8%;right:8%;top:10px;height:30px;border:2px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;background:var(--surface)}
+.as-stack::after{left:4%;right:4%;top:14px}
+.as-card{position:relative;z-index:1;min-height:clamp(110px,17dvh,160px);display:flex;align-items:center;justify-content:center;padding:14px;border-radius:24px;background:var(--surface);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);text-align:center;transition:transform .35s,background .2s,border-color .2s}
+.as-card.ok{border-color:var(--green);background:var(--green-soft);transform:rotateY(360deg)}
+.as-fr{font-size:clamp(22px,3.4dvh,32px);font-weight:800;line-height:1.2}
+.as-jp{font-size:clamp(30px,5dvh,44px);color:var(--green);font-weight:700}
+.as-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px;margin:0 auto auto;flex:none}
+.as-t{min-width:0;min-height:68px;padding:10px 6px;border-radius:18px;font-size:clamp(19px,2.7dvh,24px);background:var(--surface);color:var(--fg);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);cursor:pointer;font-family:inherit;transition:background .2s,border-color .2s,color .2s}
+.as-t rt,.as-card rt{font-size:.45em;color:var(--fg2)}
+.as-t.ok{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+.as-t.bad{border-color:var(--red);background:var(--red-soft);color:var(--red);animation:shake .4s}
+.as-t.in{animation:pop .35s}
+.as-t.gone{visibility:hidden}
+.as-list{display:grid;gap:6px;margin:12px 0;text-align:left}
+.as-li{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:var(--seg)}
+.as-li .jp{font-size:20px}
+.as-li.miss{background:var(--red-soft)}
+.rev.fit.as{overflow-y:auto;justify-content:flex-start}
+.rev.fit.as>*{flex:none}
+@media (prefers-reduced-motion: reduce){.as-card,.as-card.ok{transition:none;transform:none}.as-t.in,.as-t.bad,.as-cb.on{animation:none}}
 </style>
 
 <div class="bar"><div class="bar-in" id="bar"></div></div>
@@ -1162,6 +1187,7 @@ function route(){
   else if(h==='rappel'){ setBar(barMain('quiz')); qStart('rappel'); }
   else if(h==='grammaire') gramMenu();
   else if(h==='trous') trousMenu();
+  else if(h==='associer') associerMenu();
   else if(h==='composer') composerMenu();
   else if(h==='cartes') cartesPage();
   else if(h==='compte') comptePage();
@@ -5392,6 +5418,113 @@ document.addEventListener('click',e=>{
   else if(a==='ck') trCheck();
   else if(a==='nx'){ tr.pos++; trQ(); window.scrollTo(0,0); }
 });
+/* ---------- associer : mot français → tuile japonaise ---------- */
+let as=null;
+const AS_N=12;
+function asRuby(w,r){
+  if(![...w].some(isK)) return esc(w);
+  let a=0; while(a<w.length&&a<r.length&&w[a]===r[a]&&!isK(w[a])) a++;
+  let i=w.length,j=r.length; while(i>a&&j>a&&w[i-1]===r[j-1]&&!isK(w[i-1])){ i--; j--; }
+  if(i<=a||j<=a) return esc(w);
+  return `${esc(w.slice(0,a))}<ruby>${esc(w.slice(a,i))}<rt>${esc(r.slice(a,j))}</rt></ruby>${esc(w.slice(i))}`;
+}
+function asWords(src){
+  const kj=w=>[...w].filter(isK), seen=new Set(), out=[];
+  let ks, ok;
+  if(src==='mine'){ ks=K.filter(k=>store.prog[k.c]); ok=w=>kj(w).every(c=>store.prog[c]); }
+  else { const n=+src; ks=K.filter(k=>k.l===n); ok=w=>kj(w).every(c=>(KL[c]||0)>=n); }
+  for(const strict of [true,false]){
+    for(const k of ks) for(const e of (k.ex||[])){
+      const [w,r,fr]=e; if(!w||!r||!fr||fr.length>26||w.length>6||seen.has(w)) continue;
+      if(strict&&!ok(w)) continue; seen.add(w); out.push({w,r,fr});
+    }
+    if(out.length>=AS_N) break;
+  }
+  return out;
+}
+function associerMenu(){
+  as=null; setBar(barMain('associer'));
+  const mine=asWords('mine').length;
+  const lv=[5,4,3,2,1].map(n=>`<button class="card qm" data-as="start" data-src="${n}"><strong>Niveau N${n}</strong><span>Des mots écrits avec les kanji du niveau N${n}${n<5?' et des niveaux plus faciles':''}.</span></button>`).join('');
+  $('#app').innerHTML=`<div class="rev">
+    <p class="intro" style="margin:0">Un mot en français apparaît : touche le mot japonais qui lui correspond. Chaque bonne réponse libère une tuile, qui laisse la place à un nouveau mot. Enchaîne sans erreur pour faire grimper le combo.</p>
+    ${mine>=8?`<button class="card qm" data-as="start" data-src="mine"><strong>Mes kanji</strong><span>Des mots formés avec les kanji que tu as déjà rencontrés (${mine} mots disponibles).</span></button>`:`<div class="card qm"><strong>Mes kanji</strong><span class="muted">Disponible quand tu auras rencontré quelques kanji de plus en révision, en quiz ou en écriture.</span></div>`}
+    ${lv}</div>`;
+}
+function asStart(src){
+  const words=shuffle(asWords(src));
+  const fr=new Set(), list=[];
+  for(const x of words){ const f=x.fr.toLowerCase(); if(fr.has(f)) continue; fr.add(f); list.push(x); if(list.length>=AS_N) break; }
+  if(list.length<5){ associerMenu(); return; }
+  as={src,list,queue:list.slice(4),tiles:list.slice(0,4).map((x,i)=>({x,id:i,st:''})),target:null,last:null,done:0,miss:new Set(),combo:0,best:0,busy:false,flip:false};
+  asPick(); asRender();
+}
+function asPick(){
+  const live=as.tiles.filter(t=>t.x&&t.st!=='done');
+  if(!live.length){ as.target=null; return; }
+  let c=live.filter(t=>t.x!==as.last); if(!c.length) c=live;
+  as.target=c[Math.floor(Math.random()*c.length)].x; as.last=as.target;
+}
+function asRender(){
+  setBar(barMain('associer'));
+  $('#app').innerHTML=`<div class="rev as">
+    <div class="rev-top"><div class="gm-prog" style="flex:1"><i id="asprog"></i></div><span class="as-cb" id="ascb"></span></div>
+    <p class="tr-t" style="margin:0">Touche le mot correspondant</p>
+    <div class="as-stack"><div class="as-card" id="ascard"></div></div>
+    <div class="as-grid" id="asgrid"></div>
+  </div>`;
+  asDraw();
+}
+function asDraw(){
+  const n=as.list.length;
+  const p=$('#asprog'); if(p) p.style.width=(as.done/n*100)+'%';
+  const cb=$('#ascb'); if(cb){ cb.textContent=as.combo>=2?'Combo ×'+as.combo:''; cb.classList.toggle('on',as.combo>=2); }
+  const c=$('#ascard'); if(c){
+    const t=as.target;
+    c.className='as-card'+(as.flip?' ok':'');
+    c.innerHTML=t?(as.flip?`<span class="jp as-jp">${asRuby(t.w,t.r)}</span>`:`<span class="as-fr">${esc(t.fr)}</span>`):'';
+  }
+  const g=$('#asgrid'); if(g) g.innerHTML=as.tiles.map((t,i)=>t.x?`<button class="as-t jp ${t.st}" data-as="pick" data-i="${i}" ${t.st==='done'?'disabled':''}>${esc(t.x.w)}</button>`:`<span class="as-t gone"></span>`).join('');
+}
+function asSay(t){ try{ if(sndOn()&&canSpeak&&jaVoice) speak(t); }catch(e){} }
+function asTap(i){
+  if(!as||as.busy) return; const t=as.tiles[i]; if(!t||!t.x||t.st==='done') return;
+  if(t.x===as.target){
+    as.busy=true; t.st='ok'; as.flip=true; as.done++; as.combo++; as.best=Math.max(as.best,as.combo);
+    if(!as.miss.has(t.x.w)) bump();
+    sndOk(); asSay(t.x.r); asDraw();
+    setTimeout(()=>{
+      if(!as) return;
+      const nx=as.queue.shift();
+      as.tiles[i]=nx?{x:nx,id:Math.random(),st:'in'}:{x:null};
+      as.flip=false; asPick(); as.busy=false;
+      if(!as.target){ save(); asEnd(); return; }
+      asDraw();
+    },reduceMo()?350:750);
+  } else {
+    as.combo=0; as.miss.add(as.target.w); sndBad();
+    t.st='bad'; asDraw();
+    setTimeout(()=>{ if(as&&t.st==='bad'){ t.st=''; asDraw(); } },500);
+  }
+}
+const reduceMo=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+function asEnd(){
+  const n=as.list.length, m=as.miss.size, perfect=!m;
+  if(perfect) sndWin();
+  $('#app').innerHTML=`<div class="rev as"><div class="card final">
+    <div class="score">${perfect?'Parfait !':(n-m)+' / '+n}</div>
+    <p class="muted" style="margin:0">${perfect?'Tous les mots trouvés du premier coup.':m+' mot'+(m>1?'s':'')+' trouvé'+(m>1?'s':'')+' après une erreur.'} Meilleur combo : <b>×${as.best}</b></p>
+    <div class="as-list">${as.list.map(x=>`<div class="as-li${as.miss.has(x.w)?' miss':''}"><span class="jp">${asRuby(x.w,x.r)}</span><span class="muted">${esc(x.fr)}</span>${say(x.r,x.w)}</div>`).join('')}</div>
+    <div class="rev-actions"><button class="btn primary lg" data-as="start" data-src="${as.src}">Nouvelle série</button><button class="btn lg" data-as="menu">Changer de niveau</button></div></div></div>`;
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-as]'); if(!t) return;
+  const a=t.dataset.as;
+  if(a==='start'){ asStart(t.dataset.src); window.scrollTo(0,0); }
+  else if(a==='menu'){ associerMenu(); window.scrollTo(0,0); }
+  else if(a==='pick') asTap(+t.dataset.i);
+});
 const CMX=[["休",5,[["亻",0,0,2,10.5,16.5,35.1,93.8,4,4,38.1,101],["木",0,2,6,35,14,96,95.5,46.1,4,58.9,101]]],
 ["何",5,[["亻",0,0,2,11.3,13.8,32.6,93.5,4,4,39.1,101],["可",1,2,7,38.9,21.2,97.6,96.2,47.1,4,57.9,101]]],
 ["六",5,[["亠",0,0,2,13.5,17.5,95.9,42.9,4,4,101,46],["八",0,2,4,15.4,58.6,93.3,88.9,4,54,101,51]]],
@@ -5632,7 +5765,7 @@ document.addEventListener('click',e=>{
 const FAM=[
  {id:'accueil',t:'Accueil',to:'accueil',m:['accueil']},
  {id:'apprendre',t:'Apprendre',to:'kanji',m:[['kanji','Kanji'],['cles','Clés'],['kana','Kana'],['oral','Lecture']]},
- {id:'exercer',t:'S’exercer',to:'reviser',m:[['reviser','Réviser'],['quiz','Quiz'],['grammaire','Grammaire'],['trous','À trous'],['composer','Composer'],['cahier','Cahier']]},
+ {id:'exercer',t:'S’exercer',to:'reviser',m:[['reviser','Réviser'],['quiz','Quiz'],['grammaire','Grammaire'],['trous','À trous'],['associer','Associer'],['composer','Composer'],['cahier','Cahier']]},
  {id:'cartes',t:'Cartes',to:'cartes',m:['cartes']}
 ];
 const famOf=cur=>FAM.find(f=>f.m.some(x=>(Array.isArray(x)?x[0]:x)===cur));
@@ -5688,6 +5821,7 @@ function homeView(){
        <a class="qt" href="#reviser"><b>復</b>Réviser<small>${due?due+' à revoir':'à jour'}</small></a>
        <button class="qt" data-act="q-start" data-t="sens"><b>問</b>Quiz<small>10 questions</small></button>
        <a class="qt" href="#grammaire"><b>文</b>Grammaire<small>phrases</small></a>
+       <a class="qt" href="#associer"><b>合</b>Associer<small>mots</small></a>
        <a class="qt" href="#trous"><b>空</b>À trous<small>illustrées</small></a>
        <a class="qt" href="#composer"><b>組</b>Composer<small>kanji</small></a>
        <a class="qt" href="#cahier"><b>書</b>Cahier<small>écriture</small></a>
@@ -5780,7 +5914,7 @@ function focusify(exit){
   }
   fitRev();
 }
-[['qDraw','#quiz'],['trQ','#trous'],['trEnd','#trous'],['cmQ','#composer'],['cmEnd','#composer'],['gmQ','#grammaire'],['gmEnd','#grammaire'],['drawRev','#reviser'],['cahierDictQ','#cahier'],['cahierReadQ','#cahier'],['cahierEnd','#cahier']].forEach(([n,exit])=>{
+[['qDraw','#quiz'],['asRender','#associer'],['asEnd','#associer'],['trQ','#trous'],['trEnd','#trous'],['cmQ','#composer'],['cmEnd','#composer'],['gmQ','#grammaire'],['gmEnd','#grammaire'],['drawRev','#reviser'],['cahierDictQ','#cahier'],['cahierReadQ','#cahier'],['cahierEnd','#cahier']].forEach(([n,exit])=>{
   const o=window[n]; if(typeof o!=='function') return;
   window[n]=function(...a){ const r=o.apply(this,a); focusify(exit); return r; };
 });
@@ -5878,8 +6012,12 @@ function revKanaHtml(k){
 }
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-rk]'); if(!t) return; store.set.revKana=store.set.revKana===false; save(); drawRev(); });
 /* ---------- historique des mises à jour ---------- */
-const APP_VERSION='2.7.1';
+const APP_VERSION='2.8';
 const MAJ=[
+ {v:'2.8',d:'22 décembre 2026',t:'Nouvel exercice : Associer',n:[
+  'Associer : un mot en français, quatre mots japonais ; touche le bon. Chaque tuile trouvée laisse la place à un nouveau mot, et les bonnes réponses d’affilée font grimper le combo',
+  'Séries de 12 mots, par niveau (N5 à N1) ou avec les kanji que tu as déjà rencontrés ; la lecture s’affiche une fois le mot trouvé'
+ ]},
  {v:'2.7.1',d:'17 décembre 2026',t:'Son plus fiable',n:[
   'Écouter : la voix japonaise est mieux détectée sur Android, et un deuxième appui rapide ne coupe plus le son',
   'Si le son ne peut pas sortir (navigateur de Messenger ou Facebook, pas de voix japonaise installée), l’app explique quoi faire'

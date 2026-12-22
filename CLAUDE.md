@@ -1,6 +1,6 @@
 # Studio Kanji (projet `ipadkanji`)
 
-PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.26** (affichée « v2.7.1 » dans l’app, `APP_VERSION`).
+PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.27** (affichée « v2.8 » dans l’app, `APP_VERSION`).
 Hébergement : Cloudflare Worker `ipadkanji` (fichiers statiques du dossier `public/`, adresse `https://ipadkanji.konutzdev.workers.dev`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
 **Déploiement automatique (Workers Builds)** : chaque envoi sur la branche `main` de GitHub redéploie les deux Workers (`wrangler.jsonc` à la racine pour le site, `api/wrangler.jsonc` pour l'API, dossier racine « api » côté Cloudflare). Plus de zip à envoyer à la main.
 Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
@@ -20,6 +20,7 @@ Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.wor
 - Grammaire : `GRAM` (leçons), `GEX` (exercices), `gmQ/gmTiles/gmCheck/gmEnd/gmExplain` (blocs façon Duolingo, panneau `fbShow`, animation `gmFlip`).
 - Écriture : `judge()` → `score()` (points alignés, forme décalée, puis `chamfer()` ; sens vérifié ; tolérance `tolK()` selon `store.set.tol` 0 souple / 1 normale / 2 exigeante).
 - Mots-clés uniques : `kwOf(k)` (premier sens de `k.fr`, sauf exceptions dans la table `KWO`, ~576 entrées ; chaque mot-clé est unique sur les 2211 kanji — vérifier l’unicité si on en modifie). Rappel mot-clé → kanji : quiz `qz.type==='rappel'` (route `#rappel`), file de répétition séparée `store.rp` (`rpSrs`, `rpPool` = kanji déjà rencontrés dans `store.prog`), fusionnée à la synchro.
+- Associer (route `#associer`) : mot français sur une carte, 4 tuiles japonaises qui se renouvellent (`asWords`, `asStart`, `asTap`, état `as`, clics via `data-as`), séries de 12 mots par niveau ou « Mes kanji ».
 - Leçon de 5 min : `lsMakeSteps()` génère 12 étapes (types `kr`, `img`, `mp` paires emoji, `bd`, `pt`, `fm`, `rd`), rendu dans `lsDraw()`, clics via `data-ls`.
 - Amis : `amisPage()`, `friendsPush()`, `mySum()`, clics via `data-fr` ; lien d'invitation `#ami=CODE`.
 - Thèmes clair/sombre via variables CSS (`--green-soft`, `--red-soft`, `--surface`, `--line`, `--accent`…). Respecter `prefers-reduced-motion`.
