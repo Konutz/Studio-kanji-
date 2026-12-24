@@ -706,7 +706,8 @@ html,body{overflow-x:clip;max-width:100%;touch-action:manipulation;-webkit-text-
 .rev.fit>.rev-actions{flex:none;flex-wrap:nowrap;gap:8px}
 .rev.fit>.rev-actions .btn{flex:1 1 0;min-width:0;padding-inline:6px;font-size:clamp(14px,2.2dvh,17px)}
 /* menu par familles */
-.subnav{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 0;justify-content:center}
+.subnav{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 0;justify-content:flex-start}
+.subnav>a:first-child{margin-left:auto}.subnav>a:last-child{margin-right:auto}
 .subnav::-webkit-scrollbar{display:none}
 .subnav a{flex:0 0 auto;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--fg2,var(--fg));text-decoration:none;background:transparent;border:1px solid var(--line)}
 .subnav a.on{background:var(--fg);color:var(--bg,#fff);border-color:var(--fg)}
@@ -964,30 +965,65 @@ html.tsz2 body:not(.focus):not(.kd){zoom:1.2;width:calc(100vw/1.2);overflow-x:hi
 .rev.fit>.flash,.rev.fit>.final{justify-content:flex-start!important}
 .rev.fit>.flash>:first-child,.rev.fit>.final>:first-child{margin-top:auto!important}
 .rev.fit>.flash>:last-child,.rev.fit>.final>:last-child{margin-bottom:auto!important}
-.as .tr-t{text-align:left}
-.as-cb{font-weight:800;font-size:15px;color:var(--accent);min-width:90px;text-align:right;opacity:0;transition:opacity .2s}
+.as .as-tt{text-align:left;margin:0}
+.as-cb{font-weight:800;font-size:15px;color:var(--accent);min-width:96px;text-align:right;opacity:0;transition:opacity .2s;white-space:nowrap}
 .as-cb.on{opacity:1;animation:pop .3s}
-.as-stack{position:relative;width:min(300px,70vw);margin:auto auto 22px;padding-top:18px;flex:none}
-.as-stack::before,.as-stack::after{content:"";position:absolute;left:8%;right:8%;top:10px;height:30px;border:2px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;background:var(--surface)}
-.as-stack::after{left:4%;right:4%;top:14px}
-.as-card{position:relative;z-index:1;min-height:clamp(110px,17dvh,160px);display:flex;align-items:center;justify-content:center;padding:14px;border-radius:24px;background:var(--surface);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);text-align:center;transition:transform .35s,background .2s,border-color .2s}
-.as-card.ok{border-color:var(--green);background:var(--green-soft);transform:rotateY(360deg)}
-.as-fr{font-size:clamp(22px,3.4dvh,32px);font-weight:800;line-height:1.2}
-.as-jp{font-size:clamp(30px,5dvh,44px);color:var(--green);font-weight:700}
-.as-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px;margin:0 auto auto;flex:none}
-.as-t{min-width:0;min-height:68px;padding:10px 6px;border-radius:18px;font-size:clamp(19px,2.7dvh,24px);background:var(--surface);color:var(--fg);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);cursor:pointer;font-family:inherit;transition:background .2s,border-color .2s,color .2s}
-.as-t rt,.as-card rt{font-size:.45em;color:var(--fg2)}
-.as-t.ok{border-color:var(--green);background:var(--green-soft);color:var(--green)}
-.as-t.bad{border-color:var(--red);background:var(--red-soft);color:var(--red);animation:shake .4s}
-.as-t.in{animation:pop .35s}
+.as-mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,4dvh,36px);min-height:0;padding-bottom:4dvh}
+.as-stack{position:relative;width:min(360px,78vw);height:clamp(120px,19dvh,170px);margin:12px auto 0;flex:none;perspective:900px}
+.as-stack::before,.as-stack::after{content:"";position:absolute;inset:0;border-radius:24px;background:var(--surface);border:2px solid var(--line);transform:translateY(-17px) scale(.9);opacity:.5}
+.as-stack::after{transform:translateY(-9px) scale(.95);opacity:.8}
+.as-card{position:absolute;inset:0;z-index:1;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.as-card.flip{transform:rotateY(180deg)}
+.as-card.enter{animation:asin .35s ease-out}
+@keyframes asin{from{transform:translateY(-10px) scale(.95);opacity:.4}to{transform:none;opacity:1}}
+.as-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;border-radius:24px;background:var(--surface);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.as-b{transform:rotateY(180deg);border-color:var(--green);background:var(--green-soft);box-shadow:0 4px 0 var(--green)}
+.as-fr{font-size:clamp(21px,3.3dvh,30px);font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.as-jp{font-size:clamp(30px,5dvh,44px);color:var(--green);font-weight:700;line-height:1.5}
+.as-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:600px;margin:0 auto;flex:none}
+.as-t{min-width:0;min-height:clamp(60px,9dvh,80px);padding:8px 6px;border-radius:18px;font-size:clamp(20px,2.9dvh,26px);background:var(--surface);color:var(--fg);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);cursor:pointer;font-family:inherit;transition:background .2s,border-color .2s,color .2s,transform .1s;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+.as-t:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.as-card rt{font-size:.42em;color:var(--fg2);font-weight:500}
+.as-t.ok{border-color:var(--green);background:var(--green-soft);color:var(--green);box-shadow:0 3px 0 var(--green)}
+.as-t.ok:disabled{opacity:1}
+.as-t.bad{border-color:var(--red);background:var(--red-soft);color:var(--red);box-shadow:0 3px 0 var(--red);animation:shake .4s}
+.as-t.in{animation:asin .3s ease-out}
 .as-t.gone{visibility:hidden}
 .as-list{display:grid;gap:6px;margin:12px 0;text-align:left}
 .as-li{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:var(--seg)}
 .as-li .jp{font-size:20px}
 .as-li.miss{background:var(--red-soft)}
 .rev.fit.as{overflow-y:auto;justify-content:flex-start}
-.rev.fit.as>*{flex:none}
-@media (prefers-reduced-motion: reduce){.as-card,.as-card.ok{transition:none;transform:none}.as-t.in,.as-t.bad,.as-cb.on{animation:none}}
+.rev.fit.as>*{flex:none}.rev.fit.as>.as-mid{flex:1}
+.hm-intro{margin:-4px 2px 0;line-height:1.5;color:var(--fg2)}
+.hm-top{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.hm-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hm-top>.card{margin:0}}
+.hm-lb{font-size:13px;font-weight:600}
+.hm-nx{display:flex;align-items:center;gap:14px;min-width:0}
+.hm-nx h2{margin:0;font-size:20px}
+.hm-big{flex:none;width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:500;background:var(--accent-soft,var(--seg));color:var(--accent)}
+.hm-big.sm{font-size:32px}
+.hm-kw{font-weight:700;margin:1px 0}
+.hm-h{margin:8px 2px -4px;font-size:20px}
+.hm-grp{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.hm-grp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.hm-g{padding:16px;display:flex;flex-direction:column;margin:0}
+.hm-g h3{margin:0;font-size:18px}
+.hm-g>p{margin:2px 0 8px;font-size:13px}
+.hm-its{display:grid}
+.hm-it{display:flex;align-items:center;gap:12px;padding:9px 2px;border-top:1px solid var(--line);color:inherit;text-decoration:none;min-width:0}
+.hm-it:first-child{border-top:0}
+.hm-it:active{opacity:.6}
+.hm-ic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--seg);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:500}
+.hm-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.hm-tx strong{font-size:15px}
+.hm-tx small{color:var(--fg2);font-size:13px;line-height:1.3}
+.hm-bd{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft,var(--seg));padding:3px 8px;border-radius:99px;white-space:nowrap}
+.hm-ch{flex:none;font-style:normal;color:var(--fg3,var(--fg2));font-size:20px}
+.hm-bot{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.hm-bot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.hm-bot>.card{margin:0;align-self:start}
+@media (prefers-reduced-motion: reduce){.as-card{transition:none}.as-card.enter,.as-t.in,.as-t.bad,.as-cb.on{animation:none}}
 </style>
 
 <div class="bar"><div class="bar-in" id="bar"></div></div>
@@ -1271,8 +1307,12 @@ function clesView(){
 /* ---------- réviser (répétition espacée) ---------- */
 let rev=null;
 function buildQueue(force){
-  return shuffle(visible().filter(k=>force||isDue(k))).slice(0,20);
+  const seen=visible().filter(k=>store.prog[k.c]);
+  if(force) return shuffle(seen).slice(0,20);
+  const q=shuffle(seen.filter(isDue)).slice(0,20);
+  return q.concat(visible().filter(k=>!store.prog[k.c]).slice(0,Math.max(0,Math.min(REV_NEW,20-q.length))));
 }
+const REV_NEW=10; /* nouveaux kanji ajoutés en fin de série quand il reste de la place */
 function reviseView(){
   setBar(barMain('reviser')); cleanup=()=>{stopRec(); if(rev) rev.mic=false;};
   if(!rev||rev.level!==store.set.level){ rev={level:store.set.level,queue:buildQueue(false),pos:0,flip:false,good:0,again:0,total:0}; rev.total=rev.queue.length; }
@@ -5456,7 +5496,7 @@ function asStart(src){
   const fr=new Set(), list=[];
   for(const x of words){ const f=x.fr.toLowerCase(); if(fr.has(f)) continue; fr.add(f); list.push(x); if(list.length>=AS_N) break; }
   if(list.length<5){ associerMenu(); return; }
-  as={src,list,queue:list.slice(4),tiles:list.slice(0,4).map((x,i)=>({x,id:i,st:''})),target:null,last:null,done:0,miss:new Set(),combo:0,best:0,busy:false,flip:false};
+  as={src,list,queue:list.slice(4),tiles:list.slice(0,4).map((x,i)=>({x,id:'t'+i,st:''})),target:null,last:null,done:0,miss:new Set(),combo:0,best:0,busy:false,flip:false};
   asPick(); asRender();
 }
 function asPick(){
@@ -5469,22 +5509,35 @@ function asRender(){
   setBar(barMain('associer'));
   $('#app').innerHTML=`<div class="rev as">
     <div class="rev-top"><div class="gm-prog" style="flex:1"><i id="asprog"></i></div><span class="as-cb" id="ascb"></span></div>
-    <p class="tr-t" style="margin:0">Touche le mot correspondant</p>
-    <div class="as-stack"><div class="as-card" id="ascard"></div></div>
-    <div class="as-grid" id="asgrid"></div>
+    <p class="tr-t as-tt">Touche le bon mot japonais</p>
+    <div class="as-mid"><div class="as-stack" id="asstack"></div>
+    <div class="as-grid" id="asgrid">${as.tiles.map((t,i)=>`<button class="as-t jp" data-as="pick" data-i="${i}"></button>`).join('')}</div></div>
   </div>`;
+  as.cardKey=null; as.tileIds=[];
   asDraw();
+}
+function asCardHtml(t,enter){
+  return `<div class="as-card${enter?' enter':''}"><div class="as-face as-f"><span class="as-fr">${esc(t.fr)}</span></div><div class="as-face as-b"><span class="jp as-jp">${asRuby(t.w,t.r)}</span></div></div>`;
 }
 function asDraw(){
   const n=as.list.length;
   const p=$('#asprog'); if(p) p.style.width=(as.done/n*100)+'%';
   const cb=$('#ascb'); if(cb){ cb.textContent=as.combo>=2?'Combo ×'+as.combo:''; cb.classList.toggle('on',as.combo>=2); }
-  const c=$('#ascard'); if(c){
-    const t=as.target;
-    c.className='as-card'+(as.flip?' ok':'');
-    c.innerHTML=t?(as.flip?`<span class="jp as-jp">${asRuby(t.w,t.r)}</span>`:`<span class="as-fr">${esc(t.fr)}</span>`):'';
+  const st=$('#asstack'); if(st){
+    const t=as.target, key=t?t.w:'';
+    if(key!==as.cardKey){ st.innerHTML=t?asCardHtml(t,as.cardKey!=null):''; as.cardKey=key; }
+    const c=st.querySelector('.as-card'); if(c) c.classList.toggle('flip',!!as.flip);
   }
-  const g=$('#asgrid'); if(g) g.innerHTML=as.tiles.map((t,i)=>t.x?`<button class="as-t jp ${t.st}" data-as="pick" data-i="${i}" ${t.st==='done'?'disabled':''}>${esc(t.x.w)}</button>`:`<span class="as-t gone"></span>`).join('');
+  const g=$('#asgrid'); if(!g) return;
+  g.querySelectorAll('.as-t').forEach((b,i)=>{
+    const t=as.tiles[i];
+    if(!t||!t.x){ b.className='as-t jp gone'; b.textContent=''; b.disabled=true; as.tileIds[i]=null; return; }
+    const fresh=as.tileIds[i]!==t.id && as.tileIds[i]!==undefined;
+    if(as.tileIds[i]!==t.id){ b.textContent=t.x.w; as.tileIds[i]=t.id; }
+    b.className='as-t jp'+(t.st&&t.st!=='in'?' '+t.st:'');
+    b.disabled=t.st==='ok';
+    if(fresh&&!reduceMo()){ b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); }
+  });
 }
 function asSay(t){ try{ if(sndOn()&&canSpeak&&jaVoice) speak(t); }catch(e){} }
 function asTap(i){
@@ -5496,7 +5549,7 @@ function asTap(i){
     setTimeout(()=>{
       if(!as) return;
       const nx=as.queue.shift();
-      as.tiles[i]=nx?{x:nx,id:Math.random(),st:'in'}:{x:null};
+      as.tiles[i]=nx?{x:nx,id:Math.random(),st:''}:{x:null};
       as.flip=false; asPick(); as.busy=false;
       if(!as.target){ save(); asEnd(); return; }
       asDraw();
@@ -5780,6 +5833,8 @@ setBar=function(html){
   if(html.includes('seg tabs')&&barFam&&barFam.m.length>1){
     const cur=(location.hash.replace('#','').split('/')[0])||'accueil';
     $('#bar').insertAdjacentHTML('beforeend',`<nav class="subnav">${barFam.m.map(([h,l])=>`<a href="#${h}" class="${h===cur||(h==='kanji'&&/^k-/.test(cur))?'on':''}">${l}</a>`).join('')}</nav>`);
+    const sn=$('#bar .subnav'), on=sn&&sn.querySelector('.on'); /* garde l'onglet actif visible sur petit écran */
+    if(on&&sn.scrollWidth>sn.clientWidth) sn.scrollLeft=Math.max(0,on.offsetLeft-sn.offsetLeft-(sn.clientWidth-on.offsetWidth)/2);
   }
 };
 /* ---------- accueil ---------- */
@@ -5795,39 +5850,56 @@ function homeView(){
   const next=K.find(k=>!store.prog[k.c]&&k.l===(visible()[0]||K[0]).l)||K.find(k=>!store.prog[k.c]);
   const go=due?{h:'#reviser',t:'Réviser '+due+' kanji',s:'Les cartes à revoir aujourd’hui'}:next?{h:'#k-'+hex(next.c),t:'Apprendre un nouveau kanji',s:'Prochain : '+next.c+' ('+next.fr+')'}:{h:'#quiz',t:'Faire un quiz',s:'Teste-toi'};
   const lessonDone=store.lesson&&store.lesson.day===tk;
-  const stp=(!seen.length&&next)?{t:'Apprendre ton premier kanji',s:'Prochain : '+next.c+' ('+next.fr+')',h:'#k-'+hex(next.c)}
-    :due>=5?{t:'Réviser '+due+' kanji',s:'Les cartes à revoir aujourd’hui',h:'#reviser'}
-    :!lessonDone?{t:'La leçon du jour',s:'12 exercices · 3 à 5 min · phrases nouvelles',h:'#lecon'}
-    :due?{t:'Réviser '+due+' kanji',s:'Les cartes à revoir aujourd’hui',h:'#reviser'}
-    :next?{t:'Apprendre un nouveau kanji',s:'Prochain : '+next.c+' ('+next.fr+')',h:'#k-'+hex(next.c)}
-    :{t:'Faire un quiz',s:'Teste-toi',h:'#quiz'};
+  const kStep=k=>({t:seen.length?'Découvrir un nouveau kanji':'Découvrir ton premier kanji',s:'Son sens, ses lectures, son tracé, puis tu l’écris',k:k.c,kw:kwOf(k),h:'#k-'+hex(k.c)});
+  const stp=(!seen.length&&next)?kStep(next)
+    :due>=5?{t:'Réviser '+due+' kanji',s:'Ils sont à revoir aujourd’hui : c’est le bon moment pour les ancrer',h:'#reviser',i:'復'}
+    :!lessonDone?{t:'La leçon du jour',s:'12 petits exercices · 3 à 5 minutes',h:'#lecon',i:'課'}
+    :due?{t:'Réviser '+due+' kanji',s:'Ils sont à revoir aujourd’hui',h:'#reviser',i:'復'}
+    :next?kStep(next)
+    :{t:'Faire un quiz',s:'Teste-toi sur les kanji déjà vus',h:'#quiz',i:'問'};
   const lv=[5,4].map(l=>{
     const list=K.filter(k=>k.l===l); let kn=0,lr=0; list.forEach(k=>{const p=store.prog[k.c]; if(p&&(p.b||0)>=4) kn++; else if(p&&(p.r||p.b||p.d)) lr++;});
     const t=list.length;
     return `<a class="lvrow" href="#kanji" data-lv="${l}"><b class="lvn">N${l}</b><div class="lvm"><div class="mbar"><i style="width:${kn/t*100}%;background:var(--green)"></i><i style="width:${lr/t*100}%;background:var(--accent)"></i></div><span class="muted">${kn} maîtrisés · ${lr} en cours</span></div><span class="lvp">${Math.round(kn/t*100)}<small>%</small></span></a>`;
   }).join('');
+  const rpN=(()=>{ try{ return rpPool().length; }catch(e){ return 0; } })();
+  const item=(href,ic,t,s,badge,attr)=>`<a class="hm-it" href="${href}"${attr||''}><b class="hm-ic jp">${ic}</b><span class="hm-tx"><strong>${t}</strong><small>${s}</small></span>${badge?`<em class="hm-bd">${badge}</em>`:''}<i class="hm-ch" aria-hidden="true">›</i></a>`;
+  const groups=[
+    ['Découvrir','Apprendre les kanji un par un, avec leur sens et leurs lectures',[
+      item('#lecon','課','Leçon du jour','12 exercices guidés, 5 min',lessonDone?'faite ✓':''),
+      item('#kanji','字','Les 2211 kanji','Fiches : sens, lectures, mots, tracé'),
+      item('#cles','部','Les clés','Les morceaux qui composent les kanji'),
+      item('#kana','あ','Hiragana et katakana','Les deux alphabets de base')]],
+    ['Mémoriser','Revoir au bon moment pour ne plus oublier',[
+      item('#reviser','復','Réviser','Cartes à retourner, répétition espacée',due?due+' à revoir':''),
+      item('#quiz','問','Quiz','Sens, lecture ou kanji à retrouver',rpN?rpN+' à rappeler':''),
+      item('#associer','合','Associer','Relier des mots à leur traduction')]],
+    ['Écrire','Tracer les kanji au stylet ou au doigt',[
+      item('#cahier','書','Cahier d’écriture','Séries par thème : écriture et dictée'),
+      item('#composer','組','Composer','Assembler un kanji à partir de ses morceaux')]],
+    ['Lire et comprendre','Utiliser les kanji dans de vraies phrases',[
+      item('#grammaire','文','Grammaire','Remettre les mots d’une phrase dans l’ordre'),
+      item('#trous','空','Phrases à trous','Trouver le mot qui manque, en images'),
+      item('#oral','読','Lecture à voix haute','Lire un petit texte et l’écouter')]]
+  ];
+  const intro=seen.length<5?`<p class="hm-intro">Studio Kanji t’accompagne pas à pas : <b>découvre</b> les kanji, <b>mémorise-les</b> grâce aux révisions, <b>écris-les</b> au stylet et <b>lis-les</b> dans des phrases. Quelques minutes par jour suffisent.</p>`:'';
   $('#app').innerHTML=`<div class="hm2">
    <div class="hm-hello"><h1 data-nojp="1">${gr.t}</h1><span class="muted" style="text-transform:capitalize">${dateS}</span></div>
-   <div class="hm-msg"><div class="hm-ms">${gr.s}</div>${store.set.jp?`<div class="jpl hm-mj" lang="ja">${gr.hj} ${gr.j}</div>`:''}</div>
+   ${intro||`<div class="hm-msg"><div class="hm-ms">${gr.s}</div>${store.set.jp?`<div class="jpl hm-mj" lang="ja">${gr.hj} ${gr.j}</div>`:''}</div>`}
+   <div class="hm-top">
    <section class="card hm-s ${st>0?'live':''}">${flameImg(st>0,'big')}<div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:8px"><span class="hn">${st}</span><span class="muted">jour${st>1?'s':''} d’affilée</span></div>
      <div class="week" style="margin-top:6px">${week.join('')}</div>
      <div class="muted" style="font-size:13px;margin-top:6px">Objectif du jour : ${today} / ${goal}</div></div>${goalRing(today,goal)}</section>
+   <section class="card qgo"><span class="muted hm-lb">Ta prochaine étape</span>
+     <div class="hm-nx">${stp.k?`<b class="hm-big jp">${stp.k}</b>`:`<b class="hm-big jp sm">${stp.i||'問'}</b>`}<div style="min-width:0"><h2>${stp.t}</h2>${stp.k?`<div class="hm-kw">« ${esc(stp.kw)} »</div>`:''}<span class="muted">${stp.s}</span></div></div>
+     <a class="btn primary lg big" href="${stp.h}">Continuer ›</a></section>
+   </div>
    ${repairCard()}
-   ${friendsBanner()}<section class="card qgo"><div><span class="muted" style="font-size:13px;font-weight:600">Ta prochaine étape</span><h2 style="margin:2px 0 0">${stp.t}</h2><span class="muted">${stp.s}</span></div>
-     <a class="btn primary lg big" href="${stp.h}">Continuer ›</a>
-     <div class="muted" style="font-size:12px;font-weight:600;margin-top:2px">Autres exercices</div>
-     <div class="qtiles">
-       <a class="qt" href="#lecon"><b>課</b>Leçon<small>5 min</small></a>
-       <a class="qt" href="#reviser"><b>復</b>Réviser<small>${due?due+' à revoir':'à jour'}</small></a>
-       <button class="qt" data-act="q-start" data-t="sens"><b>問</b>Quiz<small>10 questions</small></button>
-       <a class="qt" href="#grammaire"><b>文</b>Grammaire<small>phrases</small></a>
-       <a class="qt" href="#associer"><b>合</b>Associer<small>mots</small></a>
-       <a class="qt" href="#trous"><b>空</b>À trous<small>illustrées</small></a>
-       <a class="qt" href="#composer"><b>組</b>Composer<small>kanji</small></a>
-       <a class="qt" href="#cahier"><b>書</b>Cahier<small>écriture</small></a>
-     </div></section>
-   ${weekCard()}
-   <section class="card"><div class="p-top"><h2>Ma progression</h2><a class="muted" href="#progres">Détails ›</a></div>${lv}</section>
+   ${friendsBanner()}
+   <h2 class="hm-h">Tout ce que tu peux faire</h2>
+   <div class="hm-grp">${groups.map(([t,s,its])=>`<section class="card hm-g"><h3>${t}</h3><p class="muted">${s}</p><div class="hm-its">${its.join('')}</div></section>`).join('')}</div>
+   <div class="hm-bot">${weekCard()}
+   <section class="card"><div class="p-top"><h2>Ma progression</h2><a class="muted" href="#progres">Détails ›</a></div>${lv}</section></div>
   </div>`;
   setTimeout(()=>{ if((location.hash.replace('#','')||'accueil')==='accueil') cdPopup(); },600);
 }
@@ -5926,11 +5998,14 @@ document.addEventListener('click',e=>{
 (function(){ const o=window.reviseView; if(typeof o!=='function') return;
   window.reviseView=function(){
     document.body.classList.remove('focus'); setBar(barMain('reviser')); rev=null;
-    const due=visible().filter(isDue).length, tot=visible().length;
+    const vis=visible(), seen=vis.filter(k=>store.prog[k.c]), due=seen.filter(isDue).length, fresh=vis.length-seen.length, nw=Math.max(0,Math.min(REV_NEW,20-Math.min(due,20),fresh));
+    const txt=!seen.length?'Tu n’as encore vu aucun kanji de ce niveau : la série commence par '+nw+' nouveaux kanji.'
+      :due?'kanji à revoir maintenant'+(nw?', puis '+nw+' nouveau'+(nw>1?'x':'')+' kanji':'')
+      :'Tout est à jour'+(nw?' : la série te fera découvrir '+nw+' nouveau'+(nw>1?'x':'')+' kanji.':'.');
     $('#app').innerHTML=`<div class="rev-menu"><div class="hm-hello"><h1>Réviser</h1></div>
       <section class="card" style="padding:16px"><div class="muted" style="margin-bottom:10px">Niveau</div>${segLv('data-rl')}</section>
-      <section class="card final" style="padding:24px;margin-top:12px"><p style="margin:0 0 4px;font-size:34px;font-weight:800">${due}</p><p class="muted" style="margin:0 0 16px">kanji à réviser maintenant${tot?' sur '+tot:''}</p>
-      <button class="btn primary lg" data-act="rev-start">${due?'Commencer':'Réviser quand même'}</button></section></div>`;
+      <section class="card final" style="padding:24px;margin-top:12px">${seen.length&&due?`<p style="margin:0 0 4px;font-size:34px;font-weight:800">${due}</p>`:''}<p class="muted" style="margin:0 0 6px">${txt}</p><p class="muted" style="margin:0 0 16px;font-size:13px">${seen.length} kanji déjà vus sur ${vis.length} dans ce niveau</p>
+      <button class="btn primary lg" data-act="rev-start">${due||nw?'Commencer':'Réviser quand même'}</button></section></div>`;
   };
 })();
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-act="rev-start"]'); if(!t) return;
@@ -6012,8 +6087,14 @@ function revKanaHtml(k){
 }
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-rk]'); if(!t) return; store.set.revKana=store.set.revKana===false; save(); drawRev(); });
 /* ---------- historique des mises à jour ---------- */
-const APP_VERSION='2.8';
+const APP_VERSION='2.8.1';
 const MAJ=[
+ {v:'2.8.1',d:'24 décembre 2026',t:'Accueil plus clair et corrections',n:[
+  'Accueil réorganisé : ta prochaine étape en haut, puis tout ce que propose l’app, rangé en quatre familles (Découvrir, Mémoriser, Écrire, Lire et comprendre) avec une phrase pour chaque exercice',
+  'Associer : la carte se retourne proprement (le japonais ne s’affiche plus à l’envers), la pile de cartes et les tuiles sont plus nettes',
+  'Réviser : les kanji jamais vus ne sont plus comptés « à réviser » ; la série commence par ceux à revoir, puis ajoute quelques nouveaux kanji',
+  'Sur téléphone, le menu S’exercer ne cache plus l’onglet ouvert (Réviser et Quiz étaient inaccessibles)'
+ ]},
  {v:'2.8',d:'22 décembre 2026',t:'Nouvel exercice : Associer',n:[
   'Associer : un mot en français, quatre mots japonais ; touche le bon. Chaque tuile trouvée laisse la place à un nouveau mot, et les bonnes réponses d’affilée font grimper le combo',
   'Séries de 12 mots, par niveau (N5 à N1) ou avec les kanji que tu as déjà rencontrés ; la lecture s’affiche une fois le mot trouvé'

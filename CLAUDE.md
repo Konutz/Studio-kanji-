@@ -1,6 +1,6 @@
 # Studio Kanji (projet `ipadkanji`)
 
-PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.27** (affichée « v2.8 » dans l’app, `APP_VERSION`).
+PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.28** (affichée « v2.8.1 » dans l’app, `APP_VERSION`).
 Hébergement : Cloudflare Worker `ipadkanji` (fichiers statiques du dossier `public/`, adresse `https://ipadkanji.konutzdev.workers.dev`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
 **Déploiement automatique (Workers Builds)** : chaque envoi sur la branche `main` de GitHub redéploie les deux Workers (`wrangler.jsonc` à la racine pour le site, `api/wrangler.jsonc` pour l'API, dossier racine « api » côté Cloudflare). Plus de zip à envoyer à la main.
 Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
