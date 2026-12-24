@@ -1,6 +1,6 @@
 # Studio Kanji (projet `ipadkanji`)
 
-PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.28** (affichée « v2.8.1 » dans l’app, `APP_VERSION`).
+PWA pour apprendre les kanji sur iPad/iPhone, en français. Version actuelle : **v2.29** (affichée « v2.9 » dans l’app, `APP_VERSION`).
 Hébergement : Cloudflare Worker `ipadkanji` (fichiers statiques du dossier `public/`, adresse `https://ipadkanji.konutzdev.workers.dev`) + Cloudflare Worker `ipadkanji-api` (dossier `api/`, KV pour comptes, synchro, amis).
 **Déploiement automatique (Workers Builds)** : chaque envoi sur la branche `main` de GitHub redéploie les deux Workers (`wrangler.jsonc` à la racine pour le site, `api/wrangler.jsonc` pour l'API, dossier racine « api » côté Cloudflare). Plus de zip à envoyer à la main.
 Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.workers.dev`.
@@ -8,7 +8,8 @@ Adresse du Worker utilisée par le client : `https://ipadkanji-api.konutzdev.wor
 ## Arborescence
 - `public/index.html` : TOUT le client (≈5 Mo : CSS, JS, données `DATA` de 2211 kanji avec tracés SVG, police et images en base64). Cinq-six lignes énormes contiennent les données : ne jamais ouvrir le fichier en entier, utiliser `grep -n` et `sed -n 'A,Bp'`. Le code est dans des blocs `/* ---------- titre ---------- */` (≈49), repérables avec `grep -n "^/\* ----------" public/index.html`.
 - `public/sw.js` : service worker. **Changer le nom du cache `studio-kanji-vX.Y` à chaque livraison**, sinon l'iPad garde l'ancienne version.
-- `public/manifest.webmanifest`, `public/icon*.png`.
+- `public/manifest.webmanifest`, `public/icon*.png` (icône tanuki, aussi en base64 dans les balises `<link>` lignes 8-9 de index.html).
+- `public/img/tanuki-{bienvenue,courage,victoire}.webp` : mascotte, bandes de 3 images (animation CSS `.tnk`, `tanuki(k,cls)` ; en fin de série un MutationObserver ajoute victoire si sans-faute, sinon courage). Listées dans `ASSETS` de `sw.js`.
 - `api/worker.js` : Worker (routes : /register, /login, /data (synchro), /delete, /profile, /friends…). Inchangé = pas à redéployer ; modifié = coller le contenu dans Cloudflare (Edit code > Deploy).
 - `LISEZMOI.txt` : instructions de déploiement pour l'utilisateur.
 
